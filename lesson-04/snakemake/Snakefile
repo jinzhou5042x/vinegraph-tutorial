@@ -1,0 +1,14 @@
+rule add:
+    input: expand("counts/{k}.txt", k=range(16))
+    output: "total.txt"
+    shell: "cat {input} | paste -sd+ | bc > {output}"
+
+rule count:
+    input: "tiles/{k}.npy"
+    output: "counts/{k}.txt"
+    shell: "python3 count_one.py {input} > {output}"
+
+rule cut:
+    input: "hubble.jpg"
+    output: expand("tiles/{k}.npy", k=range(16))
+    shell: "python3 cut.py {input}"

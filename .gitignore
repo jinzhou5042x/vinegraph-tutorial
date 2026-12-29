@@ -1,0 +1,10 @@
+# The source and the build of Vine Graph, which install.sh gets.
+/cctools/
+
+# What the programs of the lessons write.
+vine-run-info/
+vine-graph-store/
+__pycache__/
+.ipynb_checkpoints/
+.snakemake/
+runinfo/

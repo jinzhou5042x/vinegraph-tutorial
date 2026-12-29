@@ -1,0 +1,5 @@
+executable   = count.sh
+arguments    = list_$(Process).txt
+output       = count_$(Process).txt
+request_cpus = 8
+queue 10

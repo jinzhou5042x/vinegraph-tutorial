@@ -1,0 +1,9 @@
+rule all:
+    input: expand("fit{n}.txt", n=range(3))
+rule clean:
+    output: "clean.txt"
+    shell: "sleep 2; echo ok > {output}"
+rule fit:
+    input: "clean.txt"
+    output: "fit{n}.txt"
+    shell: "sleep 2; echo ok > {output}"
