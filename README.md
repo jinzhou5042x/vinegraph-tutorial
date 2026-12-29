@@ -61,8 +61,9 @@ To remove all of it, type `conda env remove -n vinegraph` and delete this folder
 | [15. Where the Data Is](lesson-15) | Say how many megabytes a run sends, and change the program so that less of it travels |
 | [16. When a Result Can Go](lesson-16) | Read how much disk a run needs at most, and bring it down |
 | [17. When a Worker Disappears](lesson-17) | Say which tasks run again when a worker is gone, and make a loss cost less |
+| [18. Where the Time Goes](lesson-18) | Choose how much work goes into one task, and see in the log whether the choice was good |
 
-More lessons are in the making, on speed, finding errors, and sharing a graph.
+More lessons are in the making, on finding errors, sharing a graph, and a whole program.
 
 ## Something broke
 
