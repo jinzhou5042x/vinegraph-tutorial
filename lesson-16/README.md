@@ -2,7 +2,7 @@
 
 After this lesson you can read how much disk a run needs at most, and bring it down.
 
-Before it, [Where the Data Is](../lesson-15). Next, When a Worker Disappears. Vine Graph itself is installed in [Your First Graph](../lesson-03).
+Before it, [Where the Data Is](../lesson-15). Next, [When a Worker Disappears](../lesson-17). Vine Graph itself is installed in [Your First Graph](../lesson-03).
 
 **Files.** This folder has the programs, the Hubble picture, the logs of two of our runs, and the exercise.
 
@@ -99,7 +99,7 @@ How many MB does it need at most? Then change the program so that it needs less 
 
 <details><summary>Answer</summary>
 
-It needed 51 MB. Make one `histogram` task for each clean tile and an `add` task for their sum, and set `params={"task-priority-mode": "depth-first"}`. `exercise/solution.py` needed 6 MB. Without the setting, as in `checks/one_repair.py`, it was 34 MB, since all tiles were cleaned before the first one was counted.
+It needed 51 MB. Make one `histogram` task for each clean tile and an `add` task for their sum, and set `params={"task-priority-mode": "depth-first"}`. `exercise/solution.py` needed 6 MB. Without the setting, as in `checks/one_repair.py`, it was 35 MB, since all tiles were cleaned before the first one was counted.
 
 </details>
 
