@@ -2,7 +2,7 @@
 
 After this lesson you can say how many megabytes a run sends from your machine, and change the program so that less of it travels.
 
-Before it, [The Life of a Task](../lesson-14). Next, When a Result Can Go. Vine Graph itself is installed in [Your First Graph](../lesson-03).
+Before it, [The Life of a Task](../lesson-14). Next, [When a Result Can Go](../lesson-16). Vine Graph itself is installed in [Your First Graph](../lesson-03).
 
 **Files.** This folder has the programs, the Hubble picture, the logs of our runs, and the exercise.
 

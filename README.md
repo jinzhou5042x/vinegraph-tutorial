@@ -59,6 +59,7 @@ To remove all of it, type `conda env remove -n vinegraph` and delete this folder
 | [13. Plot a Run](lesson-13) | Draw a run with one command and say what to look for |
 | [14. The Life of a Task](lesson-14) | Take a hole in the plot and say from the log what the idle cores waited for |
 | [15. Where the Data Is](lesson-15) | Say how many megabytes a run sends, and change the program so that less of it travels |
+| [16. When a Result Can Go](lesson-16) | Read how much disk a run needs at most, and bring it down |
 
 More lessons are in the making, on the disk space of a run, lost workers, speed, finding errors, and sharing a graph.
 
