@@ -32,7 +32,7 @@ make -j "${1:-4}"
 make install
 cd ..
 
-# numpy, scipy, pillow, matplotlib, and pandas, for the programs of the lessons.
+# numpy, scipy, pillow, matplotlib, pandas, and Dask, for the programs of the lessons.
 python3 -m pip install -r requirements.txt
 
 bash check.sh

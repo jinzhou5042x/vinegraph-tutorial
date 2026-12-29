@@ -27,7 +27,7 @@ The page of [lesson 3](lesson-03/README.md#questions) says what to do on a Mac o
 |---|---|
 | `install.sh` | Gets the source of Vine Graph into `cctools`, makes the environment, builds, and checks |
 | `check.sh` | Says whether this terminal has everything |
-| `requirements.txt` | The Python packages of the lessons, `numpy`, `scipy`, `pillow`, `matplotlib`, and `pandas` |
+| `requirements.txt` | The Python packages of the lessons, `numpy`, `scipy`, `pillow`, `matplotlib`, `pandas`, and Dask for lesson 4 |
 | `requirements-others.txt` | Dask, Ray, Parsl, and Snakemake in the versions of the comparisons. Put them into an environment of their own |
 
 To remove all of it, type `conda env remove -n vinegraph` and delete this folder.

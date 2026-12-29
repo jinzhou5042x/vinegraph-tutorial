@@ -8,7 +8,7 @@ Before it, [Your First Graph](../lesson-03). Next, [Many Tasks, Files, and Comma
 
 ## The programs
 
-Put them into one folder with `hubble.jpg`. They need `numpy`, `scipy`, and `pillow`, and from step 4 on `pip install "dask[array]"`. Vine Graph itself is installed as on the [page of lesson 3](../lesson-03/README.md#installation).
+They run in the environment of the [installation](../lesson-03/README.md#installation), which also has Dask for step 4.
 
 | Program | What it is | How to run it | It prints |
 |---|---|---|---|
