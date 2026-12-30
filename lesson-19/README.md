@@ -2,7 +2,7 @@
 
 After this lesson you can go from what a broken program shows to the first place to look.
 
-Before it, [Where the Time Goes](../lesson-18). Next, Share Your Graph. Vine Graph itself is installed in [Your First Graph](../lesson-03).
+Before it, [Where the Time Goes](../lesson-18). Next, [Share Your Graph](../lesson-20). Vine Graph itself is installed in [Your First Graph](../lesson-03).
 
 **Files.** This folder has everything of this page.
 

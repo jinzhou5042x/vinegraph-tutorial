@@ -63,8 +63,9 @@ To remove all of it, type `conda env remove -n vinegraph` and delete this folder
 | [17. When a Worker Disappears](lesson-17) | Say which tasks run again when a worker is gone, and make a loss cost less |
 | [18. Where the Time Goes](lesson-18) | Choose how much work goes into one task, and see in the log whether the choice was good |
 | [19. Debug a Graph](lesson-19) | Go from "it crashed", "it's stuck", or "the number looks wrong" to the first place to look |
+| [20. Share Your Graph](lesson-20) | Give somebody a folder that runs with one command and starts from the results that you have |
 
-More lessons are in the making, on sharing a graph and on a whole program.
+One more lesson is in the making, on a whole program.
 
 ## Something broke
 
