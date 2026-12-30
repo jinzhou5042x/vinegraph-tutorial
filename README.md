@@ -64,8 +64,7 @@ To remove all of it, type `conda env remove -n vinegraph` and delete this folder
 | [18. Where the Time Goes](lesson-18) | Choose how much work goes into one task, and see in the log whether the choice was good |
 | [19. Debug a Graph](lesson-19) | Go from "it crashed", "it's stuck", or "the number looks wrong" to the first place to look |
 | [20. Share Your Graph](lesson-20) | Give somebody a folder that runs with one command and starts from the results that you have |
-
-One more lesson is in the making, on a whole program.
+| [21. The Whole Program](lesson-21) | Plan a graph on paper, write it, and begin with a loop of your own |
 
 ## Something broke
 

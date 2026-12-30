@@ -2,7 +2,7 @@
 
 After this lesson you can give somebody a folder that runs with one command and starts from the results that you have.
 
-Before it, [Debug a Graph](../lesson-19). Next, The Whole Program. Vine Graph itself is installed in [Your First Graph](../lesson-03).
+Before it, [Debug a Graph](../lesson-19). Next, [The Whole Program](../lesson-21). Vine Graph itself is installed in [Your First Graph](../lesson-03).
 
 **Files.** This folder has everything of this page. `hot-days` is the folder that Ana sends, and `stations` has the data of all lessons with weather.
 
