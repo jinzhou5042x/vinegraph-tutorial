@@ -55,7 +55,14 @@ and the answers that you look up later. The first one is enough for a loop over 
 | When Something Goes Wrong | Find the first place to look when a program stops, waits, or gives a wrong number | [Notebook](lesson-03/lesson-03.ipynb), [page](lesson-03) |
 | Why Vine Graph? | Say what a graph does for you, and when Dask, Ray, Parsl, or Snakemake is the better choice | [Notebook](lesson-04/lesson-04.ipynb), [page](lesson-04) |
 
-Going Deeper follows, with one video for each question that comes up later. What runs again after a change, commands and scripts, what a task needs, lost machines, slow programs, and the way from another system.
+Going Deeper has one video for each question that comes up later, in any order.
+
+| Going Deeper | Afterwards you can | |
+|---|---|---|
+| Change One Line, Run One Task | Say before a run which tasks a change brings back, and go on after a stop | [Notebook](lesson-05/lesson-05.ipynb), [page](lesson-05) |
+| What a Task Needs | Say how much memory, how many cores, and which card a task needs | [Notebook](lesson-07/lesson-07.ipynb), [page](lesson-07) |
+
+Commands and scripts, lost machines, slow programs, and the way from another system follow.
 
 ## The notebooks
 
