@@ -1,55 +1,108 @@
-# One Broken File out of 800
+# Your Program on More Machines
 
-After this video you can keep every good result when some files are broken, read the name of each broken one, and repair one without starting over.
+After this video you can run your own function on your own files, with workers on this computer, on another one, or from a cluster.
 
 ```python
-tasks = [vg.Function(count, vg.File(path)).set(cache=True, name=path.name) for path in paths]
-with vg.Executor(store="results") as ex:
-    try:
-        ex.run(tasks)
-    except vg.TaskError:
-        pass
-    for path, task in zip(paths, tasks):
-        try:
-            print(path.name, task.result())
-        except vg.TaskError as error:
-            print(path.name, "is broken,", error.exception)
+with vg.Executor(port=(9000, 9100), store="my_results",
+                 library_files={"my_work.py": "my_work.py"}) as ex:
+    print("The port is", ex.port)
+    ex.run(tasks)
 ```
 
-[my_loop.py](../templates/my_loop.py) goes on after an error in the same way, and writes the good results into a table.
+```sh
+vine_worker lab.example.edu 9000 --cores 4
+```
 
-**Notebook.** [lesson-02.ipynb](lesson-02.ipynb) has every program of the video with its output. Before it, [Run a Python Loop in Parallel](../lesson-01), with the installation. Next, [Change One Line, Run One Task](../lesson-03).
+**Notebook.** [lesson-02.ipynb](lesson-02.ipynb) has the programs, and it needs one computer. The installation is in [Run a Python Loop in Parallel](../lesson-01).
 
-## What went wrong, and what you do
+## Another machine
 
-| What went wrong | What you do | What runs again |
-|---|---|---|
-| A file is broken or empty | Bring a good one | That one task |
-| The function has a mistake | Correct it | All tasks, because the function is another one now |
-| A server is busy, a disk is slow for a moment | `.set(retries=2)`, two more tries after the first | The task, by itself |
-| Only some errors are worth another try | `.set(retries=2, retry_on=OSError)` | The task, for this kind of error |
-| The computer went down | Start the program again | What was not finished |
+`lab.example.edu` is the machine where your program runs.
 
-## Reading the error
+1. Install the environment there with `bash install.sh`, and type `conda activate vinegraph` in the terminal of the worker. When both machines see the same home folder, only activate it.
+2. Type `hostname -f` on the machine with your program. That name goes into the command of the worker.
+3. The port is the one that your program printed. The worker makes the connection, so only the machine with the program needs an open port. Vine Graph uses a second port from the same range for large results.
 
-| Part | Meaning |
+Files in `vg.File` and functions of your main program travel with the tasks. Your own modules travel with `library_files`. Packages come from the environment of the machine.
+
+## The command for your cluster
+
+`lab.example.edu` is the machine where your program runs, and `hostname -f` prints its name. 9000 is the port that your program printed. Start the command in a folder that all machines of the cluster see, with your environment active.
+
+**HTCondor.** Without `--memory` and `--disk` a worker gets very little of both.
+
+```sh
+vine_factory -T condor lab.example.edu 9000 \
+    --cores 4 --memory 8000 --disk 16000 \
+    --min-workers 0 --max-workers 10
+```
+
+**HTCondor without a shared disk** gets the environment as one file of a few hundred megabytes. Each worker unpacks it once.
+
+```sh
+poncho_package_create "$CONDA_PREFIX" env.tar.gz
+vine_factory --poncho-env env.tar.gz -T condor ...
+```
+
+**SGE.** The name of the system is `uge`. The factory asks for the cores with `-pe smp 4`, and `qconf -spl` lists the names of your site. On many sites `h_vmem` counts for each core, so four cores with `--memory 8000` ask for 32 GB there. Then put a quarter of the memory of the job into your line, and tell the worker the whole number with `--extra-options="--memory 8000"`.
+
+```sh
+vine_factory -T uge lab.example.edu 9000 \
+    --cores 4 --memory 8000 --disk 16000 \
+    --min-workers 0 --max-workers 10 \
+    --batch-options="-l h_rt=02:00:00"
+```
+
+**Your own computer.** This one is for trying it out.
+
+```sh
+vine_factory -T local localhost 9000 \
+    --cores 1 --memory 1000 --disk 1000 \
+    --min-workers 0 --max-workers 4
+```
+
+We ran the command with `-T local`. For HTCondor and SGE we wrote down what the factory asks them for. Your site can have rules of its own.
+
+## The options
+
+| You want | You write |
 |---|---|
-| `Task(8, 07.npy)` | The number of the task, and its name. Without `name=` it is the name of the function |
-| `File "<dynamic-code>", line 9, in count` | Line 9 of your program, in the function `count` |
-| The last line | What went wrong |
+| More workers | `--max-workers 100` |
+| More than five new jobs at a time | `--workers-per-cycle 20` |
+| No jobs while your program has nothing to do | `--min-workers 0`. The default is 5 |
+| Fewer workers for the same tasks | `--tasks-per-worker 8`. Without it the factory asks for one worker for each waiting task |
+| Workers that wait longer for the next task | `--timeout 900`. The default is 300 seconds, and then the job ends |
+| Workers with GPUs | `--gpus 1`, and what your site asks for in `--batch-options` |
+| Another option of your batch system | `--batch-options="..."`. The text goes to `qsub`, or into the submit file of HTCondor, as it is |
+| Machines from two clusters | A factory on each of them. Each one counts all workers of the program |
 
-A `vg.TaskError` has more. `error.exception` is the error that your function raised, and `error.reason` says what kind of failure it was, for example `function`, or `signal` when a crash in a C library killed it.
+- **Stop the factory** with Control C. It takes its jobs back, and tasks that ran on them run again on other workers. You can start it again with other numbers while your program runs.
+- **The login machine.** Many sites end long programs there. Ask which machine is meant for them.
+- **The disk of the program.** Copies of results are in `vine-run-info` in the folder of the program, up to 1,536 GB. With a smaller quota write `vg.Executor(..., params={"vault-disk-limit": 100})` for 100 GB.
 
-## Mistakes
+## No worker comes
 
-| You wrote | You see | Write this |
+Go through the places in this order. The first no is the place with the problem.
+
+| Place | Ask | You type | When the answer is no |
+|---|---|---|---|
+| 1. The factory | Is `needed` more than zero, and does the table have a row? | Look at its terminal | It asks at another machine or port, or your program has ended |
+| 2. The batch system | Are my jobs in the queue, or running? | `condor_q` or `qstat` | Read the terminal of the factory for a message of the batch system. Without one the job ended at once, and then the folder is often the reason |
+| 3. A machine | Does a worker connect? | `condor_submit -i` or `qlogin`, and there `vine_worker lab.example.edu 9000 --cores 4` | Its message says why |
+
+| You see | What happened | You do this |
 |---|---|---|
-| `name="sample 3"` or `name=2019` | `ValueError: name must be 1 to 64 letters, digits, or _.+-` | `name=path.name.replace(" ", "_")` or `name=str(year)` |
-| `if not task.failed` | No error, and the list is empty | `if not task.failed()`, with the parentheses |
-| All files copied again to repair one | All tasks run, because each file has a new time | Copy the one good file, or use `cp -p` |
+| `couldn't connect to ... port 9005: Connection refused` | No program listens at this port | Compare it with the port that your program printed |
+| `couldn't connect to ...: Connection timed out` | A firewall is between the two machines | Ask your site for open ports |
+| `waiting connection: 1` for minutes, and an empty queue | The job ended at once. With SGE a factory in `/tmp` does this, since the other machines have another `/tmp` | Start the factory in a shared folder |
+| Workers are there, and nothing runs | The tasks are larger than the workers | Look for `requests` in the terminal of your program, and give the workers more |
+| `unknown batch queue type: sge` | The name is `uge` | `-T uge` |
+| `environment does not match the Manager's` | The worker has another environment than the program | Activate the same one before you start the factory, or pack it again |
+| `No module named 'my_work'` | Your function comes from a file of yours | `library_files={"my_work.py": "my_work.py"}` in the Executor. A folder with modules works too |
+| `Disk quota exceeded` | The copies of results fill your folder | See the disk of the program above |
 
-## Questions
+## Who can connect
 
-- **Can a broken file stop the others?** No. Each task stands for itself. A task that reads the result of the broken one fails with it.
-- **Can I stop at the first error?** Yes, leave out the `try` around `ex.run(tasks)`. The other tasks still run to the end, and their results are in the store.
-- **Can I see results while others still run?** Yes, `for task in ex.as_completed(ex.submit(tasks))` gives you each task when it is done, the failed ones too.
+Any worker that reaches the port gets tasks, and results travel without encryption. So take ports that only the machines of your cluster can reach, and ask your site about them.
+
+A program can also have a name, `vg.Executor(port=(9000, 9100), name="galaxies-ana")`, and then workers find it with `-M galaxies-ana` in the place of the machine and the port. The name is on a public list, together with your login name, the address, and the folder of the program.

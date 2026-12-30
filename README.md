@@ -45,40 +45,17 @@ Open the file, put in the folder with your files and your function, and start it
 
 ## The class
 
-Each part is a short video with a notebook and a page. The notebook has the programs with the output of our runs, so you can read it here without an installation. The page has the tables, the errors,
-and the answers that you look up later. The first three are enough for a loop over files.
+Quick Start is four videos, each with a notebook and a page. The notebook has the programs with the output of our runs, so you can read it here without an installation. The page has the tables, the errors,
+and the answers that you look up later. The first one is enough for a loop over files.
 
-| Start | Afterwards you can | |
+| Quick Start | Afterwards you can | |
 |---|---|---|
 | Run a Python Loop in Parallel | Run your own function on your own files, and the second time from the store | [Notebook](lesson-01/lesson-01.ipynb), [page](lesson-01) |
-| One Broken File out of 800 | Keep the good results and repair one file | [Notebook](lesson-02/lesson-02.ipynb), [page](lesson-02) |
-| Change One Line, Run One Task | Say what runs again after a change | [Notebook](lesson-03/lesson-03.ipynb), [page](lesson-03) |
-| Run a Command on Every File | Use tools that are not Python | [Notebook](lesson-04/lesson-04.ipynb), [page](lesson-04) |
-| Crashed, Stuck, or Wrong | Find the first place to look | [Notebook](lesson-06/lesson-06.ipynb), [page](lesson-06) |
+| Your Program on More Machines | Let other computers work on your files | [Notebook](lesson-02/lesson-02.ipynb), [page](lesson-02) |
+| When Something Goes Wrong | Find the first place to look when a program stops, waits, or gives a wrong number | [Notebook](lesson-03/lesson-03.ipynb), [page](lesson-03) |
+| Why Vine Graph? | Say what a graph does for you, and when Dask, Ray, Parsl, or Snakemake is the better choice | [Notebook](lesson-04/lesson-04.ipynb), [page](lesson-04) |
 
-| On a cluster | Afterwards you can | |
-|---|---|---|
-| Many Machines | Start workers, and find out why none comes | [Notebook](lesson-07/lesson-07.ipynb), [page](lesson-07) |
-| What a Worker Lacks | Take your modules, files, and random numbers to the workers | [Notebook](lesson-08/lesson-08.ipynb), [page](lesson-08) |
-| Memory, Cores, and GPUs | Say what a task needs | [Notebook](lesson-09/lesson-09.ipynb), [page](lesson-09) |
-| The Time Limit Is Up | Go on where a stopped program was | [Notebook](lesson-10/lesson-10.ipynb), [page](lesson-10) |
-| When a Worker Disappears | Say which tasks run again | [Notebook](lesson-11/lesson-11.ipynb), [page](lesson-11) |
-
-| You know another way | Afterwards you can | |
-|---|---|---|
-| Why a Graph? | Draw your work as a graph, and say what that gives you | [Notebook](lesson-12/lesson-12.ipynb), [page](lesson-12) |
-| Coming from a Job Array | Turn an array into one program | [Notebook](lesson-13/lesson-13.ipynb), [page](lesson-13) |
-| Coming from Dask | Move a Dask program, with one line or call by call | [Notebook](lesson-14/lesson-14.ipynb), [page](lesson-14) |
-| Coming from Snakemake or Nextflow | Move your rules one after the other | [Notebook](lesson-15/lesson-15.ipynb), [page](lesson-15) |
-| Coming from Parsl or Ray | Find your calls in a table | [Notebook](lesson-16/lesson-16.ipynb), [page](lesson-16) |
-
-| Later | Afterwards you can | |
-|---|---|---|
-| From a Script to Functions | Cut a script into functions that become tasks | [Notebook](lesson-17/lesson-17.ipynb), [page](lesson-17) |
-| Tasks That Make Tasks | Make one task for each item that another task finds | [Notebook](lesson-18/lesson-18.ipynb), [page](lesson-18) |
-| Why Is It Slow? | Draw a run, and choose how much goes into one task | [Notebook](lesson-19/lesson-19.ipynb), [page](lesson-19) |
-| Data and Disk | Send less, and fill less disk | [Notebook](lesson-20/lesson-20.ipynb), [page](lesson-20) |
-| Share It with Your Group | Give somebody a folder that runs with one command | [Notebook](lesson-21/lesson-21.ipynb), [page](lesson-21) |
+Going Deeper follows, with one video for each question that comes up later. What runs again after a change, commands and scripts, what a task needs, lost machines, slow programs, and the way from another system.
 
 ## The notebooks
 
@@ -102,16 +79,10 @@ Jupyter printed.
 |---|---|
 | `No such file or directory` for a file that is there | [Run a Python Loop in Parallel](lesson-01#mistakes) |
 | `a Function takes a function and its arguments` | [Run a Python Loop in Parallel](lesson-01#mistakes) |
-| `task Task(4, ...) failed` or `did not run because task ... failed` | [One Broken File out of 800](lesson-02) |
-| Everything runs again, or an old answer comes back | [Change One Line, Run One Task](lesson-03) |
-| `a placeholder of a command line is a name in braces` | [Run a Command on Every File](lesson-04) |
-| The bar stops before the end, or a result is wrong and there is no message | [Crashed, Stuck, or Wrong](lesson-06) |
-| No worker connects, or `environment does not match the Manager's` | [Many Machines](lesson-07) |
-| `No module named` on a worker, or every task has the same random numbers | [What a Worker Lacks](lesson-08) |
-| `killed by signal 9`, or `the largest connected Worker has` | [Memory, Cores, and GPUs](lesson-09) |
-| `its builder returned` | [Tasks That Make Tasks](lesson-18) |
-| It works, and it is slow | [Why Is It Slow?](lesson-19) |
-| `No space left on device` or `Disk quota exceeded` | [Data and Disk](lesson-20) |
+| No worker connects, or `environment does not match the Manager's` | [Your Program on More Machines](lesson-02) |
+| `task Task(4, ...) failed` or `did not run because task ... failed` | [When Something Goes Wrong](lesson-03) |
+| The bar stops before the end, or a result is wrong and there is no message | [When Something Goes Wrong](lesson-03) |
+| `No module named` on a worker, or every task has the same random numbers | [When Something Goes Wrong](lesson-03) |
 
 The [manual](https://github.com/JinZhou5042/cctools/blob/vine-graph/doc/manuals/taskvine/vine-graph.md) has every call and every setting.
 

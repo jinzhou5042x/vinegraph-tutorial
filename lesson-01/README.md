@@ -1,6 +1,6 @@
 # Run a Python Loop in Parallel
 
-After this video you can run your own function on your own files, on up to 8 cores of your computer, and the second time from the store.
+After this video you can run a loop over files on up to 8 cores of your computer, and the second time from the store.
 
 ```python
 import ndcctools.vine_graph as vg
@@ -12,9 +12,11 @@ with vg.Executor(store="results") as ex:
         print(path.name, task.result())
 ```
 
-The loop took 34 seconds, the first start with Vine Graph 6.2 seconds, and the second start 0.6 seconds, each run once on the same machine with 8 cores.
+The loop took 34 seconds, the first start with Vine Graph 7 seconds, and the second start 0.8 seconds, each run once on the same machine with 8 cores.
 
-**Notebook.** [lesson-01.ipynb](lesson-01.ipynb) has every program of the video with its output. Next, [One Broken File out of 800](../lesson-02).
+**The answer to the exercise.** All sixteen tasks run, because all of them use the function that you have changed.
+
+**Notebook.** [lesson-01.ipynb](lesson-01.ipynb) has every program of the video with its output. Next, [Your Program on More Machines](../lesson-02).
 
 ## Installation
 
@@ -74,5 +76,5 @@ Run it with three files first. Then take `[:3]` out and run it again. The result
 - **How do I throw the results away?** Delete the folder `results`.
 - **My files are very large.** `vg.File` copies each one into the folder of the worker. With `vg.Function(count, str(path.resolve()))` the function reads the file where it is. Then the store sees only the text of the path, and it misses a file that has changed.
 - **Where is the text that my function prints?** It stays with the worker. Return what you want to see.
-- **I need more than 8 cores.** Then you start the workers yourself, on this computer or on many. The video "Many Machines" is about this.
+- **I need more than 8 cores.** Then you start the workers yourself, on this computer or on many. The video [Your Program on More Machines](../lesson-02) is about this.
 - **How long should one task take?** A second or more. For calls of a few milliseconds, give each task a list of files.

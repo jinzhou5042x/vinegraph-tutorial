@@ -19,7 +19,8 @@ def work(path):
     return len(path.read_bytes())
 
 
-tasks = [vg.Function(work, vg.File(path)).set(cache=True) for path in paths]
+tasks = [vg.Function(work, vg.File(path)).set(cache=True)
+         for path in paths]
 rows = []
 with vg.Executor(store="my_results") as ex:
     try:

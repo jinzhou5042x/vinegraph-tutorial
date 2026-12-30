@@ -12,7 +12,7 @@ Copy the one that has the shape of your work, and put in your own function and y
 | One large file | [A file in parts](#a-file-in-parts) |
 | Rounds, where each one needs the round before | [Rounds](#rounds) |
 
-All of them start one worker on your computer. For more machines, give the Executor a port and start workers, as in [Many Machines](../lesson-07).
+All of them start one worker on your computer. For more machines, give the Executor a port and start workers, as in [Your Program on More Machines](../lesson-02).
 
 ## Steps in a row
 
