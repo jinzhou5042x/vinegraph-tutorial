@@ -4,45 +4,13 @@ After this lesson you can take a hole in the plot of your own run, and say from 
 
 Before it, [Plot a Run](../lesson-13). Next, [Where the Data Is](../lesson-15). Vine Graph itself is installed in [Your First Graph](../lesson-03).
 
-**Files.** This folder has the programs, the Hubble picture, the logs of our runs, and the exercise.
-
-## The programs
-
-You need the environment of lesson 3 with `numpy`, `scipy`, `pillow`, `matplotlib`, and `pandas`.
-
-| File | What it is |
-|---|---|
-| `rounds.py` | Cleans 41 tiles of the Hubble picture, waits for all of them, and then makes 164 fits. The first tile is 24 times as large as the others |
-| `one_graph.py` | The same tasks in one graph, where each fit gets its clean task as an argument |
-| `hole.py` | Says which tasks were ready and which were running at one second of a plot |
-| `exercise/` | A program with one fault, and the log of its run |
-| `logs/` | The logs of the runs in the video. `logs/changed` is the slow run of lesson 13 |
-
-Start two workers with two cores each, every one in a terminal of its own. They stop by themselves after ten minutes without work, or with control C. When a program waits and nothing happens, look whether your workers are still there.
-
-```sh
-vine_worker localhost 9123 --cores 2 --memory 4000 --timeout 600     # in the second terminal, and in the third one
-python3 rounds.py                                                    # in the first one, about 40 seconds
-grep 'TASK 17 ' vine-run-info/most-recent/vine-logs/transactions | cut -d' ' -f1,4,5
-vine_plot_txn_log --mode csv vine-run-info/most-recent/vine-logs/transactions run
-python3 hole.py 12
-python3 one_graph.py                                                 # about 35 seconds
-vine_plot_txn_log --mode csv vine-run-info/most-recent/vine-logs/transactions run
-python3 hole.py 12
-```
-
-The first `hole.py` says `0 ready` and one running task with 12 MB, and the second one has about 30 ready tasks and four running ones. Without a worker of your own, read our logs, for example with `vine_plot_txn_log --mode csv logs/rounds/vine-logs/transactions run`. For the slow run of lesson 13, write the tables of `logs/changed` first, and then ask for second 20.
-
-```sh
-vine_plot_txn_log --mode csv logs/changed/vine-logs/transactions run
-python3 hole.py 20
-```
+**Notebook.** [lesson-14.ipynb](lesson-14.ipynb) has the programs, their logs, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
 
 ## A hole in your own run
 
 1. Draw the plot of the workers as in lesson 13, and read a second in the middle of the hole.
 2. Write the tables with `vine_plot_txn_log --mode csv vine-run-info/most-recent/vine-logs/transactions run`.
-3. Run `python3 hole.py SECOND`.
+3. Run `python3 hole.py SECOND`. The program is in the notebook.
 
 | `hole.py` says | You look at | Often it is |
 |---|---|---|
@@ -97,30 +65,9 @@ All are in `vine-run-info/most-recent/vine-logs`.
 - **`grep` finds nothing.** The space after the number belongs to the pattern, and it keeps 170 out when you look for 17.
 - **`ModuleNotFoundError: No module named 'pandas'`.** `conda install -c conda-forge pandas` in the environment of lesson 3.
 
-## Exercise
-
-A run of `exercise/start.py` took 45 seconds. From second 20 on, each worker has one blue row.
-
-```sh
-vine_plot_txn_log --mode csv exercise/vine-logs/transactions run
-python3 hole.py 30
-```
-
-Say which kind of hole it is and what the idle cores waited for, in one sentence. Then change one line in `exercise/start.py`, and run it with `cp exercise/start.py . && python3 start.py`, because it reads `hubble.jpg` from the folder in which it is started.
-
-<details><summary>Hint 1</summary>Read the first line of the output. It says whether a task was ready.</details>
-
-<details><summary>Hint 2</summary>Compare the columns of the ready tasks with the command that started the workers.</details>
-
-<details><summary>Answer</summary>
-
-68 tasks were ready, and each one asked for 3,000 MB. A worker has 4,000 MB, so it ran one fit at a time, and its other core had no task with enough memory. Take `.set(memory=3000)` out, and the program is the same as `one_graph.py` and takes about 34 seconds. When a task of yours needs a lot of memory, keep the setting, give it the number that you measured in lesson 10, and start the workers with more memory.
-
-</details>
-
 ## Sources
 
 - The names of the two waits in the table of the video come from [Slurm](https://slurm.schedmd.com/job_reason_codes.html), Dask with one page for the [scheduler](https://distributed.dask.org/en/latest/scheduling-state.html) and one for the [worker](https://distributed.dask.org/en/latest/worker-state.html), [Ray](https://raw.githubusercontent.com/ray-project/ray/master/src/ray/protobuf/common.proto), and [Parsl](https://parsl.readthedocs.io/en/stable/stubs/parsl.dataflow.states.States.html).
-- After the run, [`sacct`](https://slurm.schedmd.com/sacct.html) has the time at which a job of Slurm became eligible, the time at which it started, and the wait between them as `Planned`. For Ray, [`ray list tasks --detail`](https://docs.ray.io/en/latest/ray-observability/user-guides/cli-sdk.html) needs a running cluster with its dashboard. For Parsl, [`MonitoringHub`](https://parsl.readthedocs.io/en/stable/userguide/advanced/monitoring.html) goes into the config, and `checks/others/parsl_states.py` reads its database.
-- The programs in `checks/others/` ask Dask, Ray, and Parsl for the times of one fit. `checks/pairs.py` measures the time from a task to the next one, as in `python3 checks/pairs.py logs/one_graph/vine-logs`. It starts when the manager hears that a task has ended. In a version from before December 29, 2026 the manager could hold a finished task for up to 340 thousandths of a second.
-- `checks/memory.py` measures what one fit of the largest tile needs.
+- After the run, [`sacct`](https://slurm.schedmd.com/sacct.html) has the time at which a job of Slurm became eligible, the time at which it started, and the wait between them as `Planned`. For Ray, [`ray list tasks --detail`](https://docs.ray.io/en/latest/ray-observability/user-guides/cli-sdk.html) needs a running cluster with its dashboard. For Parsl, [`MonitoringHub`](https://parsl.readthedocs.io/en/stable/userguide/advanced/monitoring.html) goes into the config, and `parsl_states.py` in the folder below reads its database.
+- The programs in [other-systems/lesson-14](../other-systems/lesson-14) ask Dask, Ray, and Parsl for the times of one fit.
+- In a version from before December 29, 2026 the manager could hold a finished task for up to 340 thousandths of a second.

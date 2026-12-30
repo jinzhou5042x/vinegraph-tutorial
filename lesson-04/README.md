@@ -4,51 +4,7 @@ After this lesson you can pick the line of Vine Graph for your own work, when yo
 
 Before it, [Your First Graph](../lesson-03). Next, [Many Tasks, Files, and Commands](../lesson-05).
 
-**Files.** This folder has all programs of this page and `hubble.jpg`.
-
-## The programs
-
-They run in the environment of the [installation](../lesson-03/README.md#installation), which also has Dask for step 4.
-
-| Program | What it is | How to run it | It prints |
-|---|---|---|---|
-| `one_stop_start.py` | The program of "Where We Start", with the functions that the video leaves out. Type the steps into this file | `python3 one_stop_start.py` | `5015 objects` |
-| `one_stop_3.py` | The program after step 3 | `python3 one_stop_3.py`, change `objects` to `galaxies` in the note, and once more | `5015 objects` |
-| `one_stop_helper.py` | The program after step 3, with the test for bright pixels in a helper of its own | `python3 one_stop_helper.py`, change `8` to `12` in the helper, and once more | `5015 objects`, then `3953 objects` |
-| `count_from_dask.py` | A graph of `dask.delayed` functions, run by Vine Graph | `vine_worker localhost 9123 --cores 8` in a second terminal, then `python3 count_from_dask.py` | `5015 objects` |
-| `one_stop_4.py` | The program after step 4, with the Dask graph | `python3 one_stop_4.py` | `5015 objects, light 17.5` |
-| `one_stop.py` | The whole program | `vine_worker localhost 9123 --cores 8` in a second terminal, then `python3 one_stop.py` | `5015 objects, light 17.5, 8 stars` |
-| `one_stop_resume.py` | The program of "A Stopped Program". It also writes a line to the file in `CALLS` for each count | See below | `5015 objects` |
-| `count_files.py` | One task for each tile, as a file | See below | `5015 objects` |
-| `gpu.py` | A task that asks for a GPU | `vine_worker localhost 9123 --cores 1 --gpus 1` on a machine with a GPU, then `python3 gpu.py` | The number of the GPU |
-
-To run `one_stop.py` without a worker, write `local=True` in place of `port=9123`.
-
-A program that is stopped in the middle goes on from there.
-
-```sh
-vine_worker localhost 9123 --cores 2                 # in a second terminal
-CALLS=$PWD/calls.txt python3 one_stop_resume.py      # stop it with control C after some counts
-CALLS=$PWD/calls.txt python3 one_stop_resume.py      # it goes on
-wc -l calls.txt                                      # 16 lines, and some more for counts that ran when you stopped it
-```
-
-The test with one tile that is saved again needs the tiles as files.
-
-```sh
-mkdir tiles && python3 snakemake/cut.py hubble.jpg
-python3 count_files.py
-touch tiles/3.npy && python3 count_files.py
-```
-
-These are the same analysis in the other systems. The runs used Dask 2026.11.0, Ray 2.61.0, Parsl 2026.12.14, Snakemake 9.27.2, and Python 3.14.
-
-| Program | Needs | How to run it |
-|---|---|---|
-| `count_dask.py` | `pip install "dask[distributed]"` | `python3 count_dask.py` |
-| `count_ray.py`, `lines_ray.py` | `pip install ray` | `python3 count_ray.py` |
-| `count_parsl.py`, `lines_parsl.py` | `pip install parsl` | `python3 count_parsl.py` |
-| `snakemake/Snakefile` | `pip install snakemake` | Copy `hubble.jpg` into the folder and run `snakemake --cores 8` there |
+**Notebook.** [lesson-04.ipynb](lesson-04.ipynb) has the programs, their runs, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
 
 ## What you want, and how to say it
 
@@ -87,7 +43,7 @@ The names in the table are `ex` for the open `vg.Executor`, `f` for your functio
 
 | In Dask | In Vine Graph | Good to know |
 |---|---|---|
-| `total = dask.delayed(f)(x)`, `total.compute()` | `key_tasks = from_dask(dict(total.dask))`, `ex.run(key_tasks[total.key]).result()` | `count_from_dask.py` is such a program. Vine Graph runs only what the task needs |
+| `total = dask.delayed(f)(x)`, `total.compute()` | `key_tasks = from_dask(dict(total.dask))`, `ex.run(key_tasks[total.key]).result()` | `count_from_dask.py` in the notebook is such a program. Vine Graph runs only what the task needs |
 | The same, written new | `task = vg.Function(f, x)`, `ex.run(task).result()` | A list of tasks is an argument like any other |
 | `dask.array`, `dask.bag` | `whole = dask.delayed(x)`, then `from_dask(dict(whole.dask))[whole.key]` | `dask.delayed` puts the whole answer under one key. `one_stop_4.py` does this with an array |
 | `dask.dataframe` | The same two lines | Shuffles need `dask.config.set({"dataframe.shuffle.method": "tasks"})`, also for `bag.groupby`. Not tried for this class yet |
@@ -143,7 +99,7 @@ The names in the table are `ex` for the open `vg.Executor`, `f` for your functio
 
 ## The times
 
-All runs used `local=True` and one core on 2026-12-29.
+The programs are in the notebook. All runs used `local=True` and one core on 2026-12-29.
 
 | Program | First run | Second run | From the store |
 |---|---|---|---|
@@ -156,12 +112,7 @@ All runs used `local=True` and one core on 2026-12-29.
 
 ## The killed worker
 
-`loss/` has the graph of lesson 2 with 9 tiles in all four systems. Each one has two workers with 4 cores. One second after the first four fits have
-started, one worker is killed, and `steps.py` counts how often each function is called. This runs it with Vine Graph, beside `hubble.jpg`.
-
-```sh
-CALLS=$PWD/calls.txt KILL=1 PORT=9123 WORKER=$(which vine_worker) SCRATCH=$PWD/scratch python3 loss/loss_vine.py
-```
+The graph of lesson 2 with 9 tiles ran in all four systems. Each one has two workers with 4 cores. One second after the first four fits have started, one worker is killed, and the programs count how often each function is called. They are in [other-systems/lesson-04/loss](../other-systems/lesson-04/loss), and the other folders beside it have the counts of the 16 tiles in Dask, Ray, Parsl, and Snakemake.
 
 | | `clean` | `fit` | `report` | Calls that ran again |
 |---|---|---|---|---|
@@ -177,12 +128,7 @@ kill. Parsl ran with `heartbeat_period=2` and `heartbeat_threshold=8`, so that i
 
 ### Five killed workers
 
-`loss/five_vine.py`, `five_dask.py`, `five_ray.py`, and `five_parsl.py` run one task of ten seconds, and kill its worker five times, each time after it has started. All of them use the default number of new starts.
-
-```sh
-cd loss
-CALLS=$PWD/five.txt python3 five_vine.py     # Vine Graph done after 6 starts
-```
+One task of ten seconds loses its worker five times, each time after it has started. All of them use the default number of new starts.
 
 | | Starts of the task | What the program says | The setting for more |
 |---|---|---|---|
@@ -193,56 +139,7 @@ CALLS=$PWD/five.txt python3 five_vine.py     # Vine Graph done after 6 starts
 
 Each system ran once on 2026-12-29, on one host. Parsl had `heartbeat_period=2` and `heartbeat_threshold=8` again, so that the loss shows early. That does not change the number of starts.
 
-The runs are in `runs.json`. It has no comparison of speed, because one run on one host shows nothing about a cluster.
-
-## The small checks
-
-`checks/` has the programs behind the page "A List of Tasks" of lesson 3.
-
-```sh
-cd checks
-NOTE=$PWD/note.txt python3 check_vine.py
-NOTE=$PWD/note.txt python3 check_dask.py
-NOTE=$PWD/note.txt python3 check_ray.py
-PYTHONPATH=. NOTE=$PWD/note.txt RUN=$PWD/parsl-run python3 check_parsl.py
-```
-
-## Exercise for the keyboard
-
-`start.py` counts the words of the texts that `names.txt` lists. It has three gaps. Fill them, and it prints `6 words`.
-
-<details><summary>Hint for gap 1</summary>
-
-Each command works in a directory of its own, so the text has to be handed in. Write `{text}` where the file stands in the command, and fill it with `text=vg.File(name)`.
-
-</details>
-
-<details><summary>Hint for gap 2</summary>
-
-Which task knows how many texts there are? The number of commands depends on its result, as with the tiles in step 1.
-
-</details>
-
-<details><summary>Hint for gap 3</summary>
-
-Step 3 of the video has the word for the two tasks, and the word for the executor.
-
-</details>
-
-<details><summary>Answer</summary>
-
-It is in `solution.py`. The second run says `4 hits`, because the names and the three counts come from the store, and one task adds the numbers.
-
-</details>
-
-Now write a file `d.txt` with two words, add its name to `names.txt`, and say which tasks will run before you start the program.
-
-<details><summary>Answer</summary>
-
-Three of the six. `names.txt` has changed, so the task that reads it runs. The command for `d.txt` is new. The sum is never kept, so it runs too. The three old commands come from the store, and
-the program prints `8 words`.
-
-</details>
+There is no comparison of speed here, because one run on one host shows nothing about a cluster. The runs used Dask 2026.11.0, Ray 2.61.0, Parsl 2026.12.14, Snakemake 9.27.2, and Python 3.14.
 
 ## Where the statements come from
 

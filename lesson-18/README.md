@@ -4,7 +4,7 @@ After this lesson you can choose how much work goes into one task, and see in th
 
 Before it, [When a Worker Disappears](../lesson-17). Next, [Debug a Graph](../lesson-19). Vine Graph itself is installed in [Your First Graph](../lesson-03).
 
-**Files.** This folder has the programs, the Hubble picture, and the same fits for a Pool and for Dask. `make_objects.py` makes `objects.pkl`, which most programs need.
+**Notebook.** [lesson-18.ipynb](lesson-18.ipynb) has the programs, their runs, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
 
 ## How many items go into one task?
 
@@ -15,16 +15,7 @@ Before it, [When a Worker Disappears](../lesson-17). Next, [Debug a Graph](../le
 
 When one item takes a second or longer, one item in each task is enough. When some items take much longer than others, take ten or twenty tasks for each core. On a cluster stay near the smallest group, because a lost worker takes a short task with it then. When the smallest group is larger than the largest one, there is little work for so many cores, so take fewer cores.
 
-## Run it
-
-If a worker of another lesson still runs, stop it with Control C, because it would take tasks of this program. Start the program first, and then one worker in the second terminal. With `--single-shot` the worker ends when the program ends, so start it again for each run.
-
-```sh
-python3 make_objects.py                                      # in the first terminal, once
-python3 many_fits.py 1                                       # 1 is the number of objects in one task
-vine_worker localhost 9123 --cores 4 --single-shot           # in the second terminal
-python3 spent.py                                             # in the first one, after the run
-```
+## The measured times
 
 | Objects in one task | Tasks | First task to last | Core seconds in tasks | Core seconds empty |
 |---|---|---|---|---|
@@ -33,21 +24,11 @@ python3 spent.py                                             # in the first one,
 | 100 | 50 | 12 s | 47 | 2 |
 | 1,000 | 5 | 18 s | 46 | 25 |
 
-The loop on one core, `loop.py`, took 48 seconds. The last task is the report, so `spent.py` counts one more. Each number is one run on one computer, so yours will differ. One object in a task should be the slowest by far. `time` in front of the program also counts the seconds until you have started the worker, so compare what `spent.py` says.
-
-| File | What it is |
-|---|---|
-| `many_fits.py` | Fits a round spot to each object, with as many objects in one task as you say |
-| `make_objects.py` | Cleans the Hubble picture and cuts out 4,907 objects. It takes some seconds |
-| `loop.py` | The same fits in a loop on one core |
-| `spent.py` | Reads the log of the last run in this folder. It works for a program of yours when its workers stayed from the start to the end. A worker that came late or was lost looks like empty cores. After a run with `local=True` it still reads the run before, because a local run has no log |
-| `time_one.py` | Calls the function by hand with 100 objects, without a graph |
-| `stack.py`, `stack_each.py` | Adds up 20 pictures of 34 MB, with a list and with `vg.Each`. They run with the same worker |
-| `start.py` | The exercise |
+The loop on one core, `loop.py`, took 48 seconds. The last task is the report, so `spent.py` counts one more. Each number is one run on one computer, so yours will differ. One object in a task should be the slowest by far.
 
 ## What `spent.py` tells you
 
-Take the first row that fits.
+It reads the log of the last run in its folder, and it works for a program of yours when its workers stayed from the start to the end. A worker that came late or was lost looks like empty cores. After a run with `local=True` it still reads the run before, because a local run has no log. Take the first row that fits.
 
 | It says | Often it is | What to do |
 |---|---|---|
@@ -68,31 +49,12 @@ sum_task = vg.Function(add_up, vg.Each(*nights))     # 137 MB
 
 The function stays as it is when it loops over its argument once. Each pass over a `vg.Each` and each index loads the results again, so a function that needs all of them at once keeps its list.
 
-## Exercise
-
-`start.py` has 10,000 items, and each one takes 50 milliseconds. The worker says that it has 40 cores, which should work on a laptop too, because these tasks only sleep. How many items go into one task, so that the run takes less than 15 seconds?
-
-```sh
-python3 start.py 1                                           # in the first terminal
-vine_worker localhost 9123 --cores 40 --single-shot          # in the second one, for each run
-```
-
-<details><summary>Hint 1</summary>How many items take one second?</details>
-
-<details><summary>Hint 2</summary>Five tasks for each of 40 cores are 200 tasks. How many items does each of them get?</details>
-
-<details><summary>Answer</summary>
-
-Any number from 20 to 50. With 20 our run took 13.4 seconds, and with 50 it took 12.8. With one item in each task it was 45.2. The work is 500 seconds, so 40 cores need 12.5 seconds at best. With 500 items there are only 20 tasks of 25 seconds, and 20 cores have nothing to do. The program starts its clock when the worker is there.
-
-</details>
-
 ## The same advice in other systems
 
-`checks/others/` has the same fits for a Pool and for Dask, each with four processes on one computer. They need the environment of `requirements-others.txt` in the first folder of the repository.
+[other-systems/lesson-18](../other-systems/lesson-18) has the same fits for a Pool and for Dask, each with four processes on one computer. They need `objects.pkl`, which the notebook makes in `work`.
 
 ```sh
-cp objects.pkl checks/others && cd checks/others
+cp lesson-18/work/objects.pkl other-systems/lesson-18 && cd other-systems/lesson-18
 time python3 fits_pool.py 1                                  # 1 is the chunksize
 time python3 fits_dask.py 1                                  # 1 is the number of objects in one task
 ```

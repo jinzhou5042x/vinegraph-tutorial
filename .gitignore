@@ -1,7 +1,8 @@
 # The source and the build of Vine Graph, which install.sh gets.
 /cctools/
 
-# What the programs of the lessons write.
+# The folder in which each notebook runs, and what the programs write.
+work/
 vine-run-info/
 vine-graph-store/
 __pycache__/

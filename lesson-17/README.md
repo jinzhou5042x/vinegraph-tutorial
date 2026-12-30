@@ -2,9 +2,9 @@
 
 After this lesson you can say which tasks run again when a worker is gone, and make a loss cost less.
 
-Before it, [When a Result Can Go](../lesson-16). Next, Where the Time Goes. Vine Graph itself is installed in [Your First Graph](../lesson-03).
+Before it, [When a Result Can Go](../lesson-16). Next, [Where the Time Goes](../lesson-18). Vine Graph itself is installed in [Your First Graph](../lesson-03).
 
-**Files.** This folder has the programs, the Hubble picture, and the same long graph for other systems. `lost.py` and `checks/moment.py` read the logs of your own last run.
+**Notebook.** [lesson-17.ipynb](lesson-17.ipynb) has the programs, two runs with a killed worker, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
 
 ## Which tasks run again?
 
@@ -19,43 +19,6 @@ Before it, [When a Result Can Go](../lesson-16). Next, Where the Time Goes. Vine
 
 **When is a copy made?** A result of at most 64 KB is copied to your machine at once. The copy of a larger one waits until the tasks that read it are done, and ten seconds at most. When large results come faster than they can be copied, Vine Graph copies only some generations of the graph and prints a notice, and a loss then goes back up to 32 generations.
 
-## Lose a worker on purpose
-
-Start the program first. The fifteen seconds begin with the worker.
-
-```sh
-python3 one_file.py                                          # in the first terminal
-vine_worker localhost 9123 --cores 2 --timeout 600           # in the second one
-timeout -s KILL 15 vine_worker localhost 9123 --cores 2      # in the third one, and it says "Killed"
-vine_worker localhost 9123 --cores 2 --timeout 600           # in the third one again, right after that
-```
-
-Then ask the log in the first terminal.
-
-```sh
-python3 lost.py
-```
-
-It printed this after our run, which took 40 seconds, and 34 without a loss.
-
-```
-Tue Dec 29 18:03:38 2026 a worker was lost
-2 running tasks started again
-20 results were made again
-```
-
-Your numbers differ, because they depend on the speed of your computer and on the moment. When we started the program and the workers in the same second, it was 29. A worker ends by itself when it has had no program for the time of `--timeout`, and Control C ends it at once.
-
-macOS has no `timeout`, so start the worker without it and use `kill -9` with the number of its process after fifteen seconds. A killed worker leaves its folder `worker-...` in `/tmp`, which you can delete when no worker runs.
-
-| File | What it is |
-|---|---|
-| `one_file.py` | The program of lessons 15 and 16, 64 tiles and 64 fits |
-| `pipe.py` | Heat in the wall of a metal pipe, 8 strips over 60 steps. Each step reads three strips of the step before. It takes about 35 seconds with two workers of two cores |
-| `lost.py` | Reads the log of the last run in this folder and prints the lost workers and what ran again |
-| `checks/silent.py` | Stops a worker so that it says nothing more, and measures how long the program waits. `python3 checks/silent.py 10 20` sets both times in seconds, and without them it takes 17 minutes. It leaves the folders `s0` and `s1`, which you can delete |
-| `checks/moment.py` | Counts what was on the lost worker of `one_file.py`. `python3 checks/moment.py vine-run-info/most-recent/vine-logs lanes.txt` |
-
 ## How a loss costs less
 
 | What you see | What to do |
@@ -69,26 +32,12 @@ macOS has no `timeout`, so start the worker without it and use `kill -9` with th
 | All workers are gone | The program waits, and goes on when a new worker comes. A factory (lesson 11) starts one for you |
 | Your own program was killed | Its graph is gone too. `resume=` keeps the finished results in a folder (lesson 12) |
 
-## Exercise
-
-A loss after fifteen seconds cost 22 tasks in our run of `one_file.py`. Count your own with `lost.py` first. Then copy the program and change one line so that fewer than ten tasks run again. Then say why the line helps.
-
-<details><summary>Hint 1</summary>20 of the 22 were clean tiles that waited for their fit on the lost worker. Can they wait for a shorter time?</details>
-
-<details><summary>Hint 2</summary>Lesson 16 has a line that changes which task goes first.</details>
-
-<details><summary>Answer</summary>
-
-`params={"task-priority-mode": "depth-first"}` in `vg.Executor(...)`, as in `exercise/solution.py`. Each tile is fitted right after it was cleaned, so hardly any tile waits on a worker without a copy. In our run two tasks ran again, and both were running when the worker was killed.
-
-</details>
-
 ## The same loss in other systems
 
-The programs in `checks/chain/` run the graph of `pipe.py` on two workers with two cores. One of them is killed in the middle, and a new one takes its place. `steps.py` writes each call into a file and counts those that ran again. Each run needs a folder without `calls.txt` and `strips/` from the run before.
+The programs in [other-systems/lesson-17](../other-systems/lesson-17) run the graph of `pipe.py` on two workers with two cores. One of them is killed in the middle, and a new one takes its place. `steps.py` writes each call into a file and counts those that ran again. Each run needs a folder without `calls.txt` and `strips/` from the run before.
 
 ```sh
-cd checks/chain
+cd other-systems/lesson-17
 export CALLS=$PWD/calls.txt KILL=310 PORT=9123      # KILL=310 kills when 310 of the 480 steps have started
 python3 chain_vine.py 256                           # the strips have 256 x 256 numbers, 0.5 MB
 python3 chain_files.py 256                          # or chain_dask.py, chain_dask_copies.py, chain_parsl.py, chain_ray.py

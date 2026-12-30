@@ -4,32 +4,11 @@ After this lesson you can start workers through Slurm, HTCondor, or SGE, see the
 
 Before it, [What a Task Needs](../lesson-10). Next, [Compute It Once](../lesson-12). Vine Graph itself is installed in [Your First Graph](../lesson-03).
 
-**Files.** This folder has the programs and the data of this lesson.
-
-## The programs
-
-You need the environment of lesson 3, and `numpy`, `scipy`, and `pillow`.
-
-| File | What it is |
-|---|---|
-| `count_colors.py`, `sky.py` | Counts the objects in the red, the green, and the blue part of the Hubble picture. Its `Executor` has a name and a range of ports |
-| `workers.sh` | The command for the workers on Slurm. Change the partition |
-| `worker.slurm` | The job script that you would write by hand |
-
-**Take a name of your own first.** Replace `galaxies-ana` in `count_colors.py` and in `workers.sh`, for example by `galaxies-` and your login name. The list is public, and workers go to any program with the name that they look for.
-
-Then try it without a cluster. Stop a worker that still runs, with control C, and open two terminals in the folder of the files.
-
-```sh
-python3 count_colors.py                                                                                  # in the first terminal
-vine_factory -T local -M galaxies-ana --cores 1 --memory 2000 --disk 2000 --min-workers 0 --max-workers 2     # in the second one
-```
-
-After one or two minutes two workers start on your own computer, and about a minute later the program prints `4753 objects in red`, `5225 objects in green`, and `4745 objects in blue`. Then stop the factory with control C. It ends its workers too.
+**Notebook.** [lesson-11.ipynb](lesson-11.ipynb) has the programs, their runs, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
 
 ## The command for your cluster
 
-Start it in a folder that all machines of the cluster see, with your environment active, and inside `tmux`. `tmux attach` finds it again on the same login machine.
+Take a name of your own in the place of `galaxies-ana`, in the program and behind `-M`. The list of names is public, and workers go to any program with the name that they look for. Start the factory in a folder that all machines of the cluster see, with your environment active, and inside `tmux`. `tmux attach` finds it again on the same login machine.
 
 **Slurm**
 
@@ -120,37 +99,6 @@ A program that has ended stays on the list for a few minutes.
 | `Did not find the manager address '127.0.0.1' in the list of interfaces` | The worker tries the next address. We saw it in runs that went well | Nothing, when the next line says `connected to manager` |
 | `environment does not match the Manager's` | The worker has another environment than the program | Activate the same one before you start the factory, or pack it again |
 | `Disk quota exceeded` | The copies of results fill your folder | `params={"vault-disk-limit": 100}`, or start the program in the scratch folder of the cluster |
-
-## Exercise
-
-`exercise/stations.py` asks how sure the average of six weather stations is, and it waits for workers. `exercise/workers.sh` starts them on your own computer, and two things in it are wrong. Your login name is a part of the name on the list. Start each one in a terminal of its own.
-
-```sh
-cd exercise && python3 stations.py     # in the first terminal
-cd exercise && bash workers.sh         # in the second one
-```
-
-Stop the factory with control C before each new try, and leave the program running. You are done when the program prints `2 stations at the same time`. A change of the name on the list takes up to a minute, so give each try two minutes.
-
-<details><summary>Hint 1</summary>
-
-Compare the table of `vine_status` with the table that the factory prints.
-
-</details>
-
-<details><summary>Hint 2</summary>
-
-When two workers are connected and all six tasks wait, read the last line in the terminal of the program.
-
-</details>
-
-<details><summary>Answer</summary>
-
-The program is called `stations-` and your login name, and the file has `station-`. Each task asks for 1,200 MB, and a worker offers 1,000. `exercise/solution/workers.sh` has the right name and `--memory 1300`.
-
-</details>
-
-Then take your own cluster. Change `local` into your batch system, add the line with the time limit, and give the workers a few times the size of your largest task.
 
 ## Sources
 

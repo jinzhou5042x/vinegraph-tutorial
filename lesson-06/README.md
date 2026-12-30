@@ -4,40 +4,13 @@ After this lesson you can find the file behind a failed task, finish all the oth
 
 Before it, [Many Tasks, Files, and Commands](../lesson-05). Next, [From a Script to Functions](../lesson-07). Vine Graph itself is installed in [Your First Graph](../lesson-03).
 
-**Files.** This folder has everything of this page.
+**Notebook.** [lesson-06.ipynb](lesson-06.ipynb) has the programs, their runs, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
 
 ## Start here when a task of yours failed
 
-`my_tasks.py` keeps the good results and prints the names of the failed tasks. Put in your function, your files, and your next step in place of `sum`.
+`my_tasks.py` in the [notebook](lesson-06.ipynb) keeps the good results and prints the names of the failed tasks. Put in your function, your files, and your next step in place of `sum`. `my_commands.py` is the same for shell commands.
 
-```python
-from pathlib import Path
-
-import ndcctools.vine_graph as vg
-
-
-def my_function(path):
-    return int(Path(path).read_text())
-
-
-paths = sorted(Path("samples").glob("*.txt"))
-my_tasks = [vg.Function(my_function, vg.File(path))
-            .set(name=path.stem.replace(" ", "_"))
-            for path in paths]
-
-with vg.Executor(local=True) as ex:
-    try:
-        ex.run(my_tasks)
-    except vg.TaskError as error:
-        print(error)
-    print("failed", [task for task in my_tasks if task.failed()])
-    good_tasks = [task for task in my_tasks if not task.failed()]
-    print(ex.run(vg.Function(sum, good_tasks)).result())
-```
-
-`samples/s3.txt` is empty, so it prints the error of `s3` and then `49`, the sum of the other three. `my_commands.py` is the same for shell commands, and it saves the file of each good task in the folder `kept`.
-
-`run` raises the error of one task. These lines print the error of every failed task.
+`run` raises the error of one task. These lines after it print the error of every failed task.
 
 ```python
     for task in my_tasks:
@@ -50,36 +23,11 @@ with vg.Executor(local=True) as ex:
 
 New here? [Lesson 3](../lesson-03) has the installation and `vg.Function`, [lesson 5](../lesson-05) has `vg.Command`, `vg.File`, and `.file()`, and [lesson 2](../lesson-02) has `cache` and `store`.
 
-## The programs of the lesson
-
-They need `numpy`, `scipy`, and `pillow`, and `download.py` needs `curl`. Run them in this order in one folder.
-
-```sh
-python3 cut.py hubble.jpg
-mkdir good && cp tiles/07.npy good/
-: > tiles/07.npy                     # now tile seven is empty
-python3 catalog.py                   # 15 of 16 tables, after about 50 seconds
-cp good/07.npy tiles/
-python3 catalog.py                   # 16 of 16 tables, after about 3 seconds
-```
-
-`catalog.csv` has 4694 rows after the first run and 5015 after the second one. The folder `tables` is the store. Delete it to start from the beginning.
-
-For the downloads start the server in a second terminal, in the same folder. It is too busy for the first request of five tiles, and it never answers the first request for tile 10. Start it again before each run, because it counts the requests.
-
-```sh
-: > tiles/07.npy                     # tile seven is empty again
-python3 server.py                    # in a second terminal, control C stops it
-python3 download.py                  # 15 of 16 tables, after about a minute
-```
-
-**With a worker.** Write `port=9123` in place of `local=True`, and start `vine_worker localhost 9123 --cores 8` in a second terminal, in the same environment. Many tasks run at the same time then, so more than seven tables are done when tile seven fails.
-
 ## What went wrong, and what you write
 
 | What went wrong | You write |
 |---|---|
-| A broken file, a wrong name, a mistake in the code | The program at the top of this page, then repair the rest |
+| A broken file, a wrong name, a mistake in the code | `my_tasks.py`, then repair the rest |
 | A server that is busy | `.set(retries=2)`, two more tries after the first |
 | A command that never answers | `.set(time_limit=60, retries=2)`, in seconds |
 | A Python function that never answers | `urlopen(url, timeout=60)` in the function, and `.set(retries=2)` on the task |
@@ -120,35 +68,6 @@ With `retries=2` a task also fails when it loses its worker for the third time. 
 | `.set(name="sample 3")` or `.set(name=2019)` | `ValueError: name must be 1 to 64 letters, digits, or _.+-` | `name=path.stem.replace(" ", "_")` or `name=str(year)` |
 | `download.py` without `server.py` | `curl: (7) Failed to connect`, `0 of 16 tables`, and an empty `catalog.csv` | Start `server.py` in a second terminal |
 | `ex.run(catalog_task)` with a broken tile | The first error, and the program ends while other tasks still wait | `ex.run(find_tasks)` first |
-
-## Exercise
-
-`exercise/` has eleven weather stations around South Bend, Indiana. One file was cut off in the middle. `start.py` has the functions and three gaps.
-
-```sh
-cd exercise
-python3 start.py
-```
-
-<details><summary>Hint 1</summary>
-
-Each task is a `vg.Function` with `hot_days` and a `vg.File`. The name of a file without its two endings is `path.name.split(".")[0]`.
-
-</details>
-
-<details><summary>Hint 2</summary>
-
-Two of the gaps are the same list, once with `if task.failed()` and once with `if not task.failed()`.
-
-</details>
-
-<details><summary>Answer</summary>
-
-It is in `solution.py`. The broken station is `USC00124837`, and the year is 1934 with 52.3 hot days.
-
-</details>
-
-A hot day has 32 degrees Celsius or more. The year is the one with the most of them at an average station, from the stations that have data for nearly the whole year.
 
 ## The same step in other systems
 

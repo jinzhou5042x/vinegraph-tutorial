@@ -32,9 +32,10 @@ make -j "${1:-4}"
 make install
 cd ..
 
-# numpy, scipy, pillow, matplotlib, pandas, and Dask, for the programs of the lessons.
+# numpy, scipy, pillow, matplotlib, pandas, Dask, and Jupyter, for the notebooks of the lessons.
 python3 -m pip install -r requirements.txt
 
 bash check.sh
 echo "Type this in each new terminal, also in the one of a worker."
 echo "conda activate vinegraph"
+echo "Then jupyter lab opens the notebooks."

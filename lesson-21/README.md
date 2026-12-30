@@ -4,7 +4,7 @@ After this lesson you can plan a graph on paper and write it.
 
 Before it, [Share Your Graph](../lesson-20). This is the last lesson. Vine Graph itself is installed in [Your First Graph](../lesson-03).
 
-**Files.** This folder has everything of this page. `town.py` is the program of the lesson, `your_loop.py` is the start for a loop of your own, and `stations.txt` is the list of the 40,932 stations of GHCN-Daily that measure the highest temperature of the day, each with its place and its first and last year.
+**Notebook.** [lesson-21.ipynb](lesson-21.ipynb) has the program, a run with a lost worker, the start of your project, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
 
 ## The plan
 
@@ -24,44 +24,17 @@ bars.png <- draw <- average <- hot_days, one for each station <- its file <- cur
 
 Cut where the work is the same for each file, and cut between two steps when one of them is worth keeping without the other.
 
-## Run it
-
-```sh
-python3 town.py 41.71 -86.32                                     # South Bend, 22 stored, 1934 with 52.3 hot days
-python3 town.py 41.71 -86.32                                     # 22 hits, and the same answer
-python3 town.py 39.74 -104.99                                    # Denver, 2020 with 42.1 hot days
-```
+## Your town
 
 Each run writes `bars.png`. The numbers of your own town are in every map program, north and east are positive, south and west are negative. `ValueError: 1 old stations near here, need 3` means that the list has too few stations around the place with data from 1925 until now. NOAA adds to its files, and this year has no bar before it has 330 days. The folder `results` keeps the files as they were on the day of the first run. For the files of today, give a new folder, for example `--store results_2027`.
 
 **Towns that work.** The list has three or more old stations around most towns in the United States, for example Atlanta, Boston, Chicago, Dallas, New York, Phoenix, and Seattle, and around some in Europe, for example Berlin, Munich, Stockholm, and Zurich. Most places in other parts of the world have fewer, and so do Vienna, Prague, and Madrid. A later year in `nearby` finds more. With 1950 in place of 1925, Prague has five stations and Madrid has four, and Vienna still has only two.
 
-With workers, and with the files of this folder in place of the web.
-
-```sh
-python3 town.py 41.71 -86.32 --port 9123 --source file://$PWD/stations/ --store try_1
-
-vine_worker localhost 9123 --cores 1                             # in a second terminal
-```
-
-To see what a lost worker does, start the program with a new store, for example `--store try_2`, and give it a worker that is killed after three seconds, and then another one.
-
-```sh
-timeout -s KILL 3 vine_worker localhost 9123 --cores 1           # in the second terminal, and it says "Killed"
-vine_worker localhost 9123 --cores 1                             # the next one, which ends the run
-```
-
-In our run 17 tasks were done when the first worker was killed, and one count was started again. The picture is the one in `expected.png`. `cmp bars.png expected.png` says nothing when it is the same to the last byte, and another version of Pillow may draw it with other bytes. When no worker was killed in time, use two seconds in place of three. The worker waits 15 minutes for more work, and Control C ends it.
-
 **On a cluster.** Change the Executor in `town.py` to `vg.Executor(port=(9000, 9100), name="hot-days-ana", store=args.store)`, with your own name in place of `ana`. Then start `vine_factory -T slurm -M hot-days-ana` with the numbers for your cluster, as in [lesson 11](../lesson-11), with Pillow in the environment of the workers. We ran the program on one machine, and these lines are those of lesson 11. The downloads run on the workers. When these machines cannot reach the web, put the files on the shared disk and give the folder with `--source file:///shared/stations/`. The slash at the end belongs to it.
 
 ## Your project
 
-Take a loop of your own work that runs longer than ten minutes. When it goes over the files of a folder, begin with `your_loop.py`. Put what is inside of your loop into `one_file`, and give it your folder.
-
-```sh
-python3 your_loop.py stations                                    # the size of each file, with a worker as above
-```
+Take a loop of your own work that runs longer than ten minutes. When it goes over the files of a folder, begin with `your_loop.py` in the notebook.
 
 800 files with 3.5 minutes each are 47 hours in a loop, and about 6 hours on eight cores. The numbers are arithmetic, and [lesson 18](../lesson-18) has what comes on top.
 
@@ -78,30 +51,6 @@ python3 your_loop.py stations                                    # the size of e
 | 9. Give the folder to somebody | It runs there with one command | [20](../lesson-20) |
 
 When step 5 is slower than the loop, the tasks are too short, and [lesson 18](../lesson-18) has the reason and the repair.
-
-## Exercise
-
-`exercise/two_towns.py` has the places of two towns. Import `town` from `town.py`, make one task for each place, and run both in one program. You are done when it prints two years and there are two pictures. Put in towns that you know.
-
-```sh
-python3 exercise/two_towns.py                                    # from the folder lesson-21
-```
-
-It runs with `local=True`. With workers it also needs `library_files={"town.py": "town.py"}` and `library_modules=["town"]` in the Executor, because the functions come from an imported file, as in [lesson 20](../lesson-20).
-
-<details><summary>First hint</summary>
-
-`town(41.71, -86.32)` makes a whole graph and returns its last task. `ex.run()` takes a list of tasks.
-
-</details>
-
-<details><summary>Second hint</summary>
-
-Each task has a `bars.png` of its own. `task.file("bars.png").save("denver.png")` writes it into your folder, inside of the `with` block.
-
-</details>
-
-One answer is `exercise/solution.py`.
 
 ## The calls of this class, each with its lesson
 

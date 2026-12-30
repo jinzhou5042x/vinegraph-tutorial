@@ -4,16 +4,7 @@ After this lesson you can turn a loop into a graph and run it on all cores of yo
 
 Before it comes [Why a Graph?](../lesson-02), and after it [Vine Graph as a One Stop Solution](../lesson-04). You can start with this lesson too.
 
-## The files
-
-They are in this folder. In both programs that you change, line 5 is kept free for the import. So the line numbers of the video are the numbers in your editor.
-
-| File | What it is |
-|---|---|
-| `count_with_a_loop.py` | The program that we change |
-| `hubble.jpg` | The picture, 1 MB |
-| `start.py` | Another loop, for the exercise |
-| `solutions/` | `count_galaxies.py` at the end of step 3, and `solution.py` for the exercise |
+**Notebook.** [lesson-03.ipynb](lesson-03.ipynb) has the loop, the graph, their runs, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
 
 ## Installation
 
@@ -29,35 +20,27 @@ conda activate vinegraph
 The packages of your own functions go into the same environment, with `pip install` after the last line. The [first page](../README.md) says what each file of the
 installation does.
 
-Two checks. The first one has to end with `Everything is there.`, and the second one with `5015 objects`.
+Two checks. The first one has to end with `Everything is there.` The second line opens the notebook of this lesson in your browser. Run its first cells, and the program there has to print `5015 objects`.
 
 ```sh
 bash check.sh
-cd lesson-03
-python3 count_with_a_loop.py
+jupyter lab lesson-03/lesson-03.ipynb
 ```
 
-The second one prints nothing for about half a minute. `No module named 'numpy'` means that this terminal has no environment yet. Type `conda activate vinegraph`.
-When the name is a file of your own, the table of mistakes below has the line.
+`jupyter: command not found` or `No module named 'numpy'` means that the terminal has no environment yet. Type `conda activate vinegraph`, and start Jupyter again. When the missing module is a file of your own, the table of mistakes below has the line.
 
-## Run it
+## The worker
 
-With `local=True` the program needs no worker. It runs one task at a time and takes about 35 seconds.
-
-```sh
-python3 count_galaxies.py
-```
-
-With `port=9123` it waits for a worker. Start one in a second terminal, in the same environment.
+With `local=True` a program needs no worker, runs one task at a time, and takes about 35 seconds for our picture. With `port=9123` it waits for a worker. The notebook starts one in the background, and in the video it runs in a second terminal, in the same environment.
 
 ```sh
 conda activate vinegraph
 vine_worker localhost 9123 --cores 8
 ```
 
-The worker stays when the program is done and waits for the next one. Until then it prints `couldn't connect to 127.0.0.1:9123: Connection refused` again and
-again, which only says that no program listens right now. It leaves after fifteen minutes without work, and Control C stops it at once. When port 9123 is taken on your machine, choose another number
-between 1024 and 65535 for both.
+The worker stays when the program is done and waits for the next one. Until then it prints `couldn't connect to 127.0.0.1:9123: Connection refused` again and again, which only says that no program listens right now. It leaves after fifteen minutes without work, and Control C stops it at once. When port 9123 is taken on your machine, choose another number between 1024 and 65535 for both.
+
+The 16 counts took 35.5 seconds one after another, and 6.2 seconds on one worker with 8 cores, each measured once on the same machine.
 
 ## All sixteen counts
 
@@ -99,34 +82,10 @@ with vg.Executor(port=9123) as ex:
 
 Lines with `was never submitted` can follow the error. They name tasks that did not run, and the message of the table is above them.
 
-## Exercise
-
-`start.py` throws a ball at 16 angles from 30 to 45 degrees, one after the other, and prints the angle that flies farthest. Turn the loop into a graph.
-
-Run `python3 start.py` once before you change it. Your graph is right when it prints the same line.
-
-<details><summary>Hint 1</summary>
-
-Line 5 is free for the import, the same one as in `count_galaxies.py`. Then `throw` needs one angle, so make one task for each angle, as in line 19 there.
-
-</details>
-
-<details><summary>Hint 2</summary>
-
-`farthest` takes the whole list of tasks, as `sum` does in line 20. Copy lines 22 to 24 behind it, and give `ex.run` your last task.
-
-</details>
-
-<details><summary>Answer</summary>
-
-It is in `solutions/solution.py`, and it prints `41 degrees, 97.6 meters`. Air slows the ball down, so the best angle is below 45 degrees.
-
-</details>
-
 ## Questions
 
 - **Can I use a Mac or Windows?** The commands above are for Linux, because the build needs the Linux compiler. Three ways lead to a Linux. Log in to a Linux machine, for example the login node of your cluster. On Windows, install WSL, which gives you a Linux terminal, and type the same commands there. On a Mac, use a virtual machine with Linux. We tested the commands on Linux only.
-- **Does it work in a notebook?** Yes. Jupyter has to run in the new environment, so type `conda activate vinegraph`, `pip install jupyterlab`, and `jupyter lab`. Make the executor in one cell with `ex = vg.Executor(port=9123)`, use it in later cells, and call `ex.close()` in the last one. The worker runs in a terminal. With `local=True` in place of the port you need no worker.
+- **Does it work in a notebook?** Yes, and the notebook of this lesson has the graph in its cells, too. Make the executor in one cell with `ex = vg.Executor(port=9123)`, use it in later cells, and call `ex.close()` in the last one. With `local=True` in place of the port you need no worker.
 - **Where is the text that my function prints?** With `local=True` it is in your terminal. With a worker, return what you want to see.
 - **How many cores do I give the worker?** `nproc` prints how many your machine has.
 
@@ -138,17 +97,12 @@ gives 4944 objects, and 99 of them lie on such a border.
 
 ## A list of tasks in four systems
 
-Four tasks gave 0, 10, 20, and 30, and one more task got the list. Each system ran with its default settings.
+Four tasks gave 0, 10, 20, and 30, and one more task got the list. Each system ran with its default settings, and the programs are in [other-systems/lesson-04/checks](../other-systems/lesson-04/checks).
 
 - Dask takes a list. https://docs.dask.org/en/stable/delayed.html
 - Ray gives a task the values of arguments at the top level, and a reference inside a list stays a reference. https://docs.ray.io/en/latest/ray-core/objects.html
 - Parsl waits for the futures in `inputs`. https://parsl.readthedocs.io/en/stable/userguide/apps/python.html
 - Parsl can also look into lists with its `DEEP_DEPENDENCY_RESOLVER`. https://parsl.readthedocs.io/en/stable/userguide/advanced/plugins.html
-
-## The measured runs
-
-The 16 counts ran on one host. One after another they took 35.5 seconds, and on one worker with 8 cores they took 6.2 seconds. Each was run once. `runs.json`
-has the start and the end of each task.
 
 ## Credit
 

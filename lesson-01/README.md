@@ -5,7 +5,7 @@ After this lesson you can say what a batch system does, what Vine Graph does, an
 You can watch it with nothing installed. If you want to type along later, start the installation now, with the commands on the [page of lesson 3](../lesson-03/README.md#installation). Want to type first? "Your First Graph"
 needs only this lesson. The next one in order is [Why a Graph?](../lesson-02).
 
-**Files.** This folder has everything of this page.
+**Notebook.** [lesson-01.ipynb](lesson-01.ipynb) has the two programs of the video and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
 
 ## The job file for HTCondor
 
@@ -20,13 +20,7 @@ request_cpus = 8
 queue 10
 ```
 
-`count.sh` counts eight pictures at a time and prints the sum. `count_picture.py` stands for your own script.
-
-```sh
-#!/bin/sh
-# count.sh LIST counts eight pictures at a time and prints the sum
-xargs -P 8 -n 1 python3 count_picture.py < "$1" | awk '{ n += $1 } END { print n }'
-```
+The [notebook](lesson-01.ipynb) has `count.sh`, which counts eight pictures at a time and prints the sum.
 
 ### The same with Slurm
 
@@ -41,18 +35,6 @@ sh count.sh list_$SLURM_ARRAY_TASK_ID.txt
 ```
 
 The lesson "On a Cluster" has the same job for SGE.
-
-## The programs
-
-`count_archive.py` has one task for each picture. It needs Vine Graph. Try it with `hubble.jpg`, and then with pictures of your own.
-
-```sh
-python3 count_archive.py hubble.jpg
-```
-
-It takes about 40 seconds and prints `5015 objects in 1 pictures`. The program with one task for each tile is `count_galaxies.py`, and you write it in lesson 3.
-
-It cuts each picture into four times four tiles, so the width and the height have to be multiples of four.
 
 ## The factory on your cluster
 
@@ -96,22 +78,6 @@ when a second step reads the results of the first, or when you change a function
 
 35.5 seconds is the program with `local=True`, and 6.2 seconds is the same program with one worker that has 8 cores, both on the same machine. The archive is computed
 with one core for each picture, so 100,000 pictures take 41 days on one core, 5 days on eight, and 12 hours on eighty. The night with ten jobs, the night with ten workers, and the lost worker are drawn as examples.
-
-## Exercise
-
-Who takes care of it, the batch system, Vine Graph, or you?
-
-1. A machine is free, and three people want it
-2. The sum has to wait for 16 counts
-3. What counts as a galaxy?
-4. A worker is gone, and its tile has no count
-5. The program has to run until the morning
-
-<details><summary>Answer</summary>
-
-1 is the batch system. 2 and 4 are Vine Graph, because it has the graph. 3 and 5 are you. For 5, start the program inside `tmux` on a machine where long programs are allowed.
-
-</details>
 
 ## Questions
 

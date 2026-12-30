@@ -4,36 +4,14 @@ After this lesson you can draw the graph of your own work and say what has to ru
 
 Before it, [The Big Picture](../lesson-01). Next, [Your First Graph](../lesson-03), where you write one line by line.
 
-**Files.** This folder has the programs and `hubble.jpg`. They need `numpy`, `scipy`, and `pillow` besides Vine Graph, see the [installation](../lesson-03/README.md#installation).
-
-In one terminal, and leave it open.
-
-```sh
-vine_worker localhost 9123 --cores 8
-```
-
-In a second one.
-
-```sh
-python3 in_rounds.py
-python3 as_a_graph.py
-```
+**Notebook.** [lesson-02.ipynb](lesson-02.ipynb) has the programs, their runs, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
 
 The worker may print a line with `curl: (26)`. The results are right all the same.
 
-| Program | What it does |
-|---|---|
-| `in_rounds.py` | Runs all clean tasks, takes the results, and then runs all fit tasks |
-| `as_a_graph.py` | Gives the clean tasks to the fit tasks and runs the report |
-| `only_one.py` | Asks for the tile in the middle. It ends with a warning, because the report was never submitted |
-| `with_a_store.py` | Keeps the results of clean and fit in the directory `results` |
-
-Both `in_rounds.py` and `as_a_graph.py` print `4943 objects, half of them wider than 2.3 pixels`.
-
 ## The measured runs
 
-`runs.json` has the start and the end of every task. Each program ran once on 2026-12-29 with Python 3.14 and one worker with 8 cores on
-the same host. The times go from the start of the first task to the end of the last one. `measure.py` puts the clock around the tasks.
+Each program ran once on 2026-12-29 with Python 3.14 and one worker with 8 cores on
+the same host. The times go from the start of the first task to the end of the last one.
 
 | | In rounds | As a graph |
 |---|---|---|
@@ -58,7 +36,7 @@ The page "One Function for Each Tile" is computed. It takes the times of the 18 
 
 ## The same order in DAGMan
 
-`tile5.dag` has clean and fit of one tile. DAGMan takes all jobs of a node as one, so nine tiles need nine such pairs. With one node of nine jobs every fit waits for all nine cleans.
+These lines are clean and fit of one tile. DAGMan takes all jobs of a node as one, so nine tiles need nine such pairs. With one node of nine jobs every fit waits for all nine cleans.
 
 ```
 JOB clean5 clean.sub
@@ -67,28 +45,6 @@ JOB fit5 fit.sub
 VARS fit5 tile="5"
 PARENT clean5 CHILD fit5
 ```
-
-## Exercise
-
-1. `fit()` has changed. How many of the 19 tasks run again?
-2. `clean()` has changed. How many now?
-3. 24 samples go through trim, align, and count, and one merge reads all counts. That's 73 tasks. `align` has changed. How many run?
-
-<details><summary>Hint</summary>
-
-Mark every task that calls the changed function and follow the arrows. What you marked and what you reach runs.
-
-</details>
-
-<details><summary>Answer</summary>
-
-1. Ten, the 9 fits and the report. The 9 clean tasks come before the change, and their results are in the store.
-2. All 19, because every fit reads a clean tile, and the report reads every fit.
-3. 49, which is 24 aligns, 24 counts, and the merge.
-
-</details>
-
-**See it yourself.** Run `with_a_store.py`. Change `2.355` to `2.36` in `fit()` and run it again. Ten tasks run.
 
 ## A graph of another shape
 

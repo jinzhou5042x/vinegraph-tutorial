@@ -4,49 +4,12 @@ After this lesson you can turn a shell loop over a folder of files into a Vine G
 
 Before it, [Vine Graph as a One Stop Solution](../lesson-04). Next, [When a Task Fails](../lesson-06).
 
-**Files.** This folder has everything of this page. The programs ran on 2026-12-29 with Python 3.14.
-
-## The files
-
-| File | What it is |
-|---|---|
-| `hubble.jpg` | The picture, 1 MB |
-| `cut.py` | Cuts the picture into 16 tiles, one file for each |
-| `find.py` | Prints one row for each object in a tile, with the tile, x, y, and the light |
-| `loop.sh`, `background.sh` | The loop, one tile after another and all at once |
-| `first_try.py`, `one_file.py` | The first command, without its files and with them |
-| `catalog.py` | The whole program |
-| `exercise/` | The loop of the exercise, a file to start from, and our version |
-
-Put them into a new folder. They need `numpy`, `scipy`, and `pillow` besides Vine Graph, as in lesson 3.
-
-```sh
-python3 cut.py hubble.jpg
-sh loop.sh
-python3 catalog.py
-```
-
-The loop prints the three brightest objects.
-
-```
-14,455,351,100037
-01,288,336,60217
-12,95,143,57647
-```
-
-`catalog.py` leaves two files in the folder `kept`, the table `catalog.csv` with 5015 rows and the picture `brightest.png`. It runs one task after another, and
-that takes about 40 seconds.
+**Notebook.** [lesson-05.ipynb](lesson-05.ipynb) has the programs, their runs, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
 
 ## With workers
 
-Write `port=9123` in place of `local=True` in `catalog.py`, and start a worker in a second terminal.
-
-```sh
-vine_worker localhost 9123 --cores 8
-```
-
 A file that a task wrote stays on its worker. When a task on another worker reads it, it goes there directly, and files up to 64 KiB come from the copies in the
-memory of your program. `workers.py` counts this for the tables of the lesson, repeated until each has about 9 MB. With workers, Vine Graph deletes a file once no task needs it anymore. So save the catalog right after the first `ex.run()`, as the program does.
+memory of your program. With workers, Vine Graph deletes a file once no task needs it anymore. So save the catalog right after the first `ex.run()`, as the program does.
 
 ## Ways to connect
 
@@ -111,35 +74,6 @@ Write `.set(outputs=["objects.csv"])` behind each of the `find_tasks`, because h
 | `vg.Command("tool {in}", in=vg.File(path))` | `SyntaxError: invalid syntax`, because `in` is a word of Python | Another word, such as `{sample}` |
 | `--out clean/a.csv` in a command | `No such file or directory`, because the directory of the task has no folder `clean` | `--out a.csv` and `.file("a.csv")` |
 | `{find.py}` in a command | `ValueError: a placeholder of a command line is a name in braces such as {name}, not {find.py}` | One plain word, such as `{script}` |
-
-## Exercise
-
-`exercise/loop.sh` goes through twelve weather stations and prints the warmest day of all. `make_stations.py` writes the stations, and their numbers are made
-up. Turn the loop into a graph. `start.py` has three gaps.
-
-```sh
-cd exercise
-python3 make_stations.py
-sh loop.sh
-```
-
-<details><summary>Hint 1</summary>
-
-The command in the loop reads one file. That is the place for a name in braces, and `vg.File` fills it.
-
-</details>
-
-<details><summary>Hint 2</summary>
-
-All twelve tasks can write a file with the same name. `top_task.file("top.txt")` asks one of them for it. The list of these files fills a single gap of the last command, as with `cat` in the video.
-
-</details>
-
-<details><summary>Answer</summary>
-
-It is in `solution.py`, and it prints `campus 2025-07-26 36.1`, the same line as the loop.
-
-</details>
 
 ## The same step in other systems
 

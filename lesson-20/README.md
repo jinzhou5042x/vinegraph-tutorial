@@ -4,7 +4,7 @@ After this lesson you can give somebody a folder that runs with one command and 
 
 Before it, [Debug a Graph](../lesson-19). Next, [The Whole Program](../lesson-21). Vine Graph itself is installed in [Your First Graph](../lesson-03).
 
-**Files.** This folder has everything of this page. `hot-days` is the folder that Ana sends, and `stations` has the data of all lessons with weather.
+**Notebook.** [lesson-20.ipynb](lesson-20.ipynb) has the folder, the program in it, the shared store, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
 
 ## The folder that you send
 
@@ -35,27 +35,9 @@ if __name__ == "__main__":                  # 3. the command line, for a person
 
 A path, a port, a name of a machine, and a number that others may want to change become arguments. A task cannot be saved in a file, `pickle` ends with `Task(...) cannot be serialized`. So send the function that makes the tasks.
 
-## Run it
+## The graph in another program
 
-```sh
-cd hot-days
-python3 check.py                                                 # OK, after a moment
-python3 hot_days.py ../stations                                  # 1934 with 52.3 hot days
-python3 hot_days.py --help                                       # the options
-
-python3 hot_days.py ../stations --port 9123                      # the same on a worker
-vine_worker localhost 9123 --cores 4 --single-shot               # in a second terminal
-
-python3 more.py ../stations                                      # four limits, 49 tasks in one graph
-rm -r vine-run-info __pycache__                                  # the logs name your machine, so they stay at home
-cd ..
-
-python3 before.py                                                # the program with Ana's folder, with a worker as above
-python3 save.py                                                  # TypeError, a task cannot be serialized
-rm graph.pickle
-```
-
-`more.py` lies next to `hot_days.py`, so Python finds it. With workers, the Executor of `more.py` has to send them this file.
+`more.py` lies next to `hot_days.py`, so Python finds it. With workers, its Executor has to send them this file.
 
 ```python
 with vg.Executor(port=9123, library_files={"hot_days.py": "hot_days.py"}, library_modules=["hot_days"]) as ex:
@@ -63,21 +45,7 @@ with vg.Executor(port=9123, library_files={"hot_days.py": "hot_days.py"}, librar
 
 ## One store for several people
 
-Play both people in two folders.
-
-```sh
-cp -r hot-days ana
-cp -r hot-days ben
-cd ana
-python3 hot_days.py ../stations --store ../results               # 0 hits, 12 stored
-cd ../ben
-sed -i 's/best = max(/best = min(/' hot_days.py                  # Ben asks for the year with the fewest hot days
-python3 hot_days.py ../stations --store ../results               # 11 hits, 1 stored
-cd ..
-```
-
-`../stations` is one folder for both here. When two people have their folders in different places, write the whole path, such as
-`/shared/stations`. `rm -r ana ben results` cleans up.
+The notebook plays two people with one store. This is what has to be the same for them.
 
 | Has to be the same | May differ |
 |---|---|
@@ -94,32 +62,6 @@ cd ..
 - **Trust.** Reading a result runs Python's `pickle`, which can run code. Share a store with people whose programs you would run, too.
 
 [Compute It Once](../lesson-12) has more on the store.
-
-## Exercise
-
-`exercise/frost.py` finds the longest frost at each station, with a folder and a port that only Ana has. Give it the three parts, with a function `frosts(folder)` that returns the list of the last tasks. You are done when these lines print `OK` and a table that begins with 45 days.
-
-```sh
-cd exercise                                                      # from the folder lesson-20
-python3 check.py
-python3 frost.py ../stations
-```
-
-Then copy the folder `exercise` somewhere else, open a new terminal, and run `check.py` there. If you have a program of your own from [lesson 7](../lesson-07), do the same with it, and take three small files whose answer you know.
-
-<details><summary>First hint</summary>
-
-The lines from `paths =` to the end of the list go into the function, and `folder` takes the place of Ana's path. The function ends with `return`.
-
-</details>
-
-<details><summary>Second hint</summary>
-
-`check.py` imports `frost`, and an import runs every line that is outside of a function. So the `with` block and the table go below `if __name__ == "__main__":`.
-
-</details>
-
-One answer is `exercise/solution/frost.py`.
 
 ## The same in other systems
 

@@ -1,5 +1,0 @@
-JOB clean5 clean.sub
-VARS clean5 tile="5"
-JOB fit5 fit.sub
-VARS fit5 tile="5"
-PARENT clean5 CHILD fit5

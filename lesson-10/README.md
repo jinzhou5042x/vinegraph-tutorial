@@ -4,45 +4,15 @@ After this lesson you can say how many cores, how much memory, and which softwar
 
 Before it, [The Same Program on Workers](../lesson-09). Next, [On a Cluster](../lesson-11). Vine Graph itself is installed in [Your First Graph](../lesson-03).
 
-**Files.** This folder has the programs and the data of this lesson.
+**Notebook.** [lesson-10.ipynb](lesson-10.ipynb) has the programs, their runs, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
 
-## Start a worker
-
-Stop a worker that still runs, with control C. Then start this one in the second terminal, where the same environment is active, and leave it running for the programs below.
+## The worker
 
 ```sh
 vine_worker localhost 9123 --cores 8 --memory 8000
 ```
 
 It offers 8 cores and 8,000 MB, also on a machine that has fewer cores or more memory. Without the two options it offers all cores and all the memory of the machine, and on a machine with NVIDIA GPUs all of those too.
-
-## The programs
-
-They need `numpy`, `scipy`, and `pillow`. In the video you type into `my_nights.py`, a copy of the starter file, `cp nights_start.py my_nights.py`. `nights.py` is what you have at the end.
-
-```sh
-python3 peak.py            # about 1700 MB for one night
-python3 nights.py          # 4015 objects, after about 30 seconds
-python3 pack.py            # packed in 2.3 s with 8 cores, and nights.xz is in your folder
-```
-
-`nights_start.py` has no settings. It needs a machine with more than 16 GB, because eight nights take 13.3 GB and your system needs some too. On ours with 8 GB it stopped with `its function was killed by signal 9 (Killed)`. A machine with swap may become very slow before that, so on a laptop go straight to `nights.py`. The progress bar shows that the setting works, because it goes to 4, waits, and goes to 8. With 8 GB in the whole machine, start the worker with `--memory 6000`. Then three nights run at the same time, and your system keeps the rest. `nights_2.py` says `memory=2` and ends in the same way. `nights_memory.py` has only the memory and takes about a minute, and `nights_pool.py` is the same graph by hand with a `Pool` of eight processes, for a machine with 16 GB.
-
-The program with the GPUs needs another worker. Stop the first one with control C.
-
-```sh
-vine_worker localhost 9123 --cores 4 --gpus 2     # in the second terminal, also without a GPU
-python3 gpus.py                                   # GPU 0 and GPU 1, twice each
-```
-
-`report_start.py` fails on purpose with a script of Python 2, and `report.py` runs that script in a container. It needs Linux with Apptainer, and any worker.
-
-```sh
-apptainer pull python27.sif docker://python:2.7-slim
-python3 report.py          # 4015 objects
-```
-
-`counts.txt` has the sixteen counts of `nights.py`.
 
 **A small machine on a large one.** We gave the worker 8 GB of a shared server with this command, so the kernel ended a process just as on a machine with 8 GB. It works on Linux with systemd.
 
@@ -102,44 +72,6 @@ On a Mac, `docker run` takes the place of `apptainer exec`. We tried Apptainer o
 | `Rscript: command not found` | The worker was started without the module | Stop it, `module load R`, and start it again |
 
 A killed task is an error, so the program stops there. When you want the other nights in spite of that, [When a Task Fails](../lesson-06) has the loop for it.
-
-## Exercise
-
-`exercise/start.py` has two kinds of tasks and no settings. `spread` draws 1,500 samples of all days of a weather station, to see how sure its average is. `pack_task` packs all files into one. The worker offers 4,000 MB this time.
-
-```sh
-# first stop the old worker with control C, because it offers more
-vine_worker localhost 9123 --cores 8 --memory 4000    # in the second terminal
-cd exercise
-python3 peak.py USW00014848
-python3 start.py           # ends with "6 stations at the same time"
-```
-
-Write the settings for both steps. You are done when the last line says `3 stations at the same time`, and when packing takes less time than before.
-
-<details><summary>Hint 1, which station</summary>
-
-The task keeps 1,500 numbers for each day of the record. The largest file in `daily` has the longest record.
-
-</details>
-
-<details><summary>Hint 2, the memory</summary>
-
-Divide 4,000 by what you measured. The number behind `memory=` is a little larger than that.
-
-</details>
-
-<details><summary>Hint 3, the threads of xz</summary>
-
-The option is `-T`. Write `$CORES` behind it, and `cores=4` into the `set()` that is there already.
-
-</details>
-
-<details><summary>Answer</summary>
-
-It is in `solution.py`. The longest record needs about 1,100 MB, so `memory=1200` lets three stations run at the same time. The shortest one needs about 800 MB. With `memory=800` five ran at the same time, and five of these stations take more than 4,000 MB. The packed file is `all.csv.xz` in your folder.
-
-</details>
 
 ## The same step in other systems
 

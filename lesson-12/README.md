@@ -4,46 +4,7 @@ After this lesson you can start a stopped program again so that only the rest ru
 
 Before it, [On a Cluster](../lesson-11). Next, [Plot a Run](../lesson-13). Vine Graph itself is installed in [Your First Graph](../lesson-03).
 
-**Files.** This folder has the programs and the data of this lesson.
-
-## The programs
-
-You need the environment of lesson 3, and `numpy`, `scipy`, and `pillow` for the first program.
-
-| File | What it is |
-|---|---|
-| `count_colors.py`, `sky.py` | Counts the objects in the red, the green, and the blue part of the Hubble picture and goes on after a stop. Line 13 has a typing mistake on purpose |
-| `run.slurm` | The program as a job with a time limit |
-| `hottest.py` | The year with the most hot days near a town, from eleven weather stations, with a store |
-| `checks/key/` | The small programs about files, URLs, and dice, the program with a module of its own, and `half.csv.gz`, a station with half of its years |
-
-**A stop and a second start.** Stop a worker that still runs, with control C. Then start one with three cores, and the program in another terminal.
-
-```sh
-vine_worker localhost 9123 --cores 3 --memory 6000 --timeout 300     # in the second terminal, it stays for all runs
-python3 count_colors.py                                              # in the first one, it takes about 45 seconds
-```
-
-The program ends with `NameError: name 'line' is not defined. Did you mean: 'lines'?`. Write `lines` in line 13, and start it again. It says `going on from colors-run, where earlier runs completed 51 tasks` and prints the three numbers at once, `4753`, `5225`, and `4745`.
-
-Now the folder is empty again. Start the program, press control C after 20 seconds, and start it once more. The number in its message says how many tasks were safe.
-
-**The store.** This one runs on your computer without a worker.
-
-```sh
-python3 hottest.py     # 0 hits, 12 stored, and 1934 with 52.3 hot days
-python3 hottest.py     # 12 hits, 0 stored, and the same answer
-```
-
-**Half a file.** The first program gets a path as a text, the second one with `vg.File`. Copy half a station into its place, run both, put the whole one back, and run both again.
-
-```sh
-cp stations/USC00123418.csv.gz whole.csv.gz
-cp checks/key/half.csv.gz stations/USC00123418.csv.gz
-python3 checks/key/by_name.py; python3 hottest.py       # 1934 with 53.0 hot days, both
-cp whole.csv.gz stations/USC00123418.csv.gz
-python3 checks/key/by_name.py; python3 hottest.py       # 53.0 from the store, and 52.3
-```
+**Notebook.** [lesson-12.ipynb](lesson-12.ipynb) has the programs, their runs, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
 
 ## The code
 
@@ -60,7 +21,16 @@ python3 checks/key/by_name.py; python3 hottest.py       # 53.0 from the store, a
 
 ## A program in a job
 
-`run.slurm` has a time limit of eight hours. Submit it twice, with the number that Slurm gives to the first job.
+This is `run.slurm`, the program of the notebook as a job with a time limit of eight hours.
+
+```sh
+#!/bin/bash
+#SBATCH --time=08:00:00
+#SBATCH --cpus-per-task=2 --mem=4000M
+python3 count_colors.py
+```
+
+Submit it twice, with the number that Slurm gives to the first job.
 
 ```sh
 sbatch run.slurm
@@ -115,41 +85,10 @@ For three jobs or more, let the program leave a mark at a good end, and make eac
 | Nothing, and the answer is old | The function opens a file by its name, and the file has changed | Give it to the task with `vg.File(path)` |
 | Everything runs again after a comment | The comment is in a module of your own, and a module counts as a whole file | Keep functions that change often in a module of their own |
 | Everything runs again after a copy of the data | The copy has another time | `cp -p` or `rsync -t` |
-| `tasks of count_lines are not cached: it reads a URL, whose content may change` | A task with `cache=True` has a `vg.URL` | Download in a function of your own, as in `checks/key/fetch.py` |
+| `tasks of count_lines are not cached: it reads a URL, whose content may change` | A task with `cache=True` has a `vg.URL` | Download in a function of your own, as in `fetch.py` of the notebook |
 | `it reads Task(..), whose function is not cache=True` | A task is kept only when each task that it reads is kept too | `.set(cache=True)` on that one as well |
 | `it reads a shared object` or `its code imports modules by a computed name` | Vine Graph cannot see what such a task depends on | Leave it out of the store, or pass the value as an argument |
 | `0 hits, 0 stored` | There is a store, and no task has `cache=True` | Mark the tasks |
-
-## Exercise
-
-`exercise/start.py` has six stations in the folder `daily`, and it keeps nothing.
-
-1. Write what is missing, so that a second run computes nothing. The line of the store says `7 hits`.
-2. Copy four more stations into the folder with `cp new/*.gz daily/`. How many tasks will run?
-3. Change `HOT` to 300. How many now?
-4. Change `HOT` back to 320. And now?
-
-Write each number down before you start the program. The second number in the line of the store is the answer.
-
-With a worker, take `count_colors.py` as well. Repair line 13, start the program, press control C after 20 seconds, and start it again. The first line says how many tasks were safe.
-
-<details><summary>Hint 1</summary>
-
-It is one word at each of the two places where a task is made, and one at the `Executor`.
-
-</details>
-
-<details><summary>Hint 2</summary>
-
-A task runs when something that it depends on has changed. The answer depends on all tables.
-
-</details>
-
-<details><summary>Answer</summary>
-
-5, the four new stations and the answer, which changes from 1988 to 1934. Then 11, ten tables and the answer. Then 0, because the results from before are still in the store. `exercise/solution.py` has the finished program.
-
-</details>
 
 ## Sources
 

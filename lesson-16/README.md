@@ -4,7 +4,7 @@ After this lesson you can read how much disk a run needs at most, and bring it d
 
 Before it, [Where the Data Is](../lesson-15). Next, [When a Worker Disappears](../lesson-17). Vine Graph itself is installed in [Your First Graph](../lesson-03).
 
-**Files.** This folder has the programs, the Hubble picture, the logs of two of our runs, and the exercise.
+**Notebook.** [lesson-16.ipynb](lesson-16.ipynb) has the programs, their runs, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
 
 ## A disk is full
 
@@ -35,36 +35,9 @@ Before it, [Where the Data Is](../lesson-15). Next, [When a Worker Disappears](.
 
 Give the worker about twice as much with `--disk`, and ask your cluster for it when it wants a number.
 
-## The programs
+## What `disk.py` reads
 
-They run in the environment of the [installation](../lesson-03#installation).
-
-| File | What it is | Most on the workers |
-|---|---|---|
-| `disk.py` | Prints the most that the last run had on all workers together, and draws `disk.png` | |
-| `one_file.py` | The program of lesson 15 | 35 MB |
-| `deep.py` | The same, and the deepest task goes first | 7 MB |
-| `mosaic.py` | One more task reads all clean tiles and writes `clean.png` | 65 MB |
-| `small_first.py` | The same picture, made from one byte for each pixel | 13 MB |
-| `later.py` | `deep.py`, and it asks for one clean tile after the run | 7 MB |
-| `widths.py` | The tiles are cut in the program and given to the tasks as values | 37 MB |
-
-Start two workers with two cores each, every one in a terminal of its own. They stop by themselves after ten minutes without work, or with control C.
-
-```sh
-vine_worker localhost 9123 --cores 2 --memory 4000 --timeout 600     # in the second terminal, and in the third one
-python3 one_file.py                                                  # in the first one, about 35 seconds
-python3 disk.py                                                      # reads the last run, so give it after each program
-python3 deep.py
-python3 disk.py
-python3 mosaic.py
-python3 disk.py
-python3 small_first.py
-python3 disk.py
-python3 later.py
-```
-
-`disk.py` works for each run with a worker, from the folder in which the program ran. It reads the column `inuse_cache` of the log `performance`. A new run differs by a few MB from ours, because the order in which tasks end changes a little.
+It reads the column `inuse_cache` of the log `performance` and works for each run with a worker. A new run differs by a few MB from the one before, because the order in which tasks end changes a little.
 
 ## What stays, and until when
 
@@ -81,31 +54,9 @@ python3 later.py
 - **A result after the run takes seconds.** It had been deleted, and `.result()` runs its task again. When you know before the run that you want it, use `ex.submit(report_task)` and then `clean_tasks[5].result()`, as in lesson 15.
 - **`disk.py` finds no file.** It looks for `vine-run-info` in the folder in which you start it. A run with `local=True` has no log.
 
-## Exercise
-
-`exercise/start.py` cleans the tiles and counts how many of their pixels are dark, faint, and bright.
-
-```sh
-cp exercise/start.py .            # with the two workers from above
-python3 start.py
-python3 disk.py
-```
-
-How many MB does it need at most? Then change the program so that it needs less than 10 MB and still prints the same numbers.
-
-<details><summary>Hint 1</summary>One task reads all 64 clean tiles, so all of them wait until the last one is there. Can you count the pixels of one tile without the others?</details>
-
-<details><summary>Hint 2</summary>When the number is still above 30 MB, ask which task goes first.</details>
-
-<details><summary>Answer</summary>
-
-It needed 51 MB. Make one `histogram` task for each clean tile and an `add` task for their sum, and set `params={"task-priority-mode": "depth-first"}`. `exercise/solution.py` needed 6 MB. Without the setting, as in `checks/one_repair.py`, it was 35 MB, since all tiles were cleaned before the first one was counted.
-
-</details>
-
 ## Sources
 
-The same steps in other systems are in `checks/others/`. They ran on one computer with two workers of two cores, or with four cores in Snakemake. The numbers are the most that the clean tiles took, in million bytes.
+The same steps in other systems are in [other-systems/lesson-16](../other-systems/lesson-16). They ran on one computer with two workers of two cores, or with four cores in Snakemake. The numbers are the most that the clean tiles took, in million bytes.
 
 | System | At most | With this line | At most |
 |---|---|---|---|

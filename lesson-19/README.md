@@ -4,7 +4,7 @@ After this lesson you can go from what a broken program shows to the first place
 
 Before it, [Where the Time Goes](../lesson-18). Next, [Share Your Graph](../lesson-20). Vine Graph itself is installed in [Your First Graph](../lesson-03).
 
-**Files.** This folder has everything of this page.
+**Notebook.** [lesson-19.ipynb](lesson-19.ipynb) has the programs with their faults, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
 
 ## Where to look first
 
@@ -14,6 +14,8 @@ Before it, [Where the Time Goes](../lesson-18). Next, [Share Your Graph](../less
 | It's stuck | `ex.progress()` and `ex.capacity()` | The names of the tasks that are not done |
 | The number looks wrong | The results of the tasks before it, inside of the `with` block | One of these tasks, by hand |
 | It's slow | [Plot a Run](../lesson-13) | [The Life of a Task](../lesson-14) and [Where the Time Goes](../lesson-18) |
+
+To stop inside of a function, write `breakpoint()` into it and run the program with `local=True`. Then `p len(total)` prints a variable, `n` goes to the next line, and `c` goes on to the end. All commands are in the [documentation of pdb](https://docs.python.org/3/library/pdb.html).
 
 ## Is it stuck, and why?
 
@@ -39,29 +41,6 @@ with vg.Executor(port=9123) as ex:
 ```
 
 `waiting` in the output counts all tasks that are not done, also those that run. `.set(name=...)` gives the tasks the names that you see there. `.set(time_limit=60)` stops a command after a minute ([lesson 6](../lesson-06)). A Python function runs until it returns, so give each loop in it an end, and each download a timeout.
-
-## The programs
-
-These are `hot_days.py`, versions of it with one fault, and versions that help to find it. Start the program first, and then one worker in a second terminal. `one.py`, `look.py`, and `by_hand.py` need no worker. The worker ends together with the program, so start it again for each run. Stop a program that hangs with Control C.
-
-```sh
-python3 hot_days.py                                          # 1934 with 52.3 hot days, the right answer
-vine_worker localhost 9123 --cores 4 --single-shot           # in the second terminal, for each program with a port
-
-python3 empty.py                                             # ValueError in task 12
-python3 one.py                                               # {} without a worker, the first station alone
-python3 look.py                                              # stops in the function, without a worker
-python3 watch.py                                             # asks every five seconds, try it without a worker
-python3 no_room.py                                           # stops at 11 of 12 with a notice
-python3 endless.py                                           # stops at 8 of 12 without a notice
-python3 by_hand.py                                           # hangs without a worker, press Control C
-python3 same.py                                              # 1934 with 53.0 hot days, and that is wrong
-python3 same_look.py                                         # the same, and the number of each station
-```
-
-In `look.py` type `p len(total)` for a variable, `n` for the next line, and `c` to go on to the end. All commands are in the [documentation of pdb](https://docs.python.org/3/library/pdb.html).
-
-`one.py` and `look.py` print a warning at the end that `hottest` was never submitted. They run the first station only, so this is what they should do.
 
 ## Faults with a message
 
@@ -91,42 +70,6 @@ In `look.py` type `p len(total)` for a variable, `n` for the next line, and `c` 
 | All workers, all files | Tasks without room, long tasks, lost machines |
 
 Take three files for `hot_days.py`, `for path in paths[:3]`. With two of them it stops like `empty.py`, because `hottest` wants three stations in a year.
-
-## Exercise
-
-`exercise/broken_1.py`, `broken_2.py`, and `broken_3.py` are `hot_days.py` with one fault each. For each one write down what you see, where you looked first, and which line it was. Start the worker for all three. You are done when all of them print `1934 with 52.3 hot days`.
-
-```sh
-python3 exercise/broken_1.py
-python3 exercise/broken_2.py
-python3 exercise/broken_3.py
-```
-
-<details><summary>Hint for the first one</summary>
-
-The file is in your folder. In which folder does the function run?
-
-</details>
-
-<details><summary>Hint for the second one</summary>
-
-There is a worker, and no notice, and nothing gets done. So four functions are running, one for each core. Call one by hand in your folder. It works there. What is different on the worker?
-
-</details>
-
-<details><summary>Hint for the third one</summary>
-
-A year has 365 days. Look at a few lines of a station with `zcat stations/USC00129670.csv.gz | grep TMAX | tail -3`, and at the unit of the temperature.
-
-</details>
-
-<details><summary>Answers</summary>
-
-1. Line 35. The function runs on a worker, which has a folder of its own, so the task needs `vg.File(path)`.
-2. Lines 16 and 17. Each task waits for `stations.txt`, which the program writes into your folder, and the task runs in another one. By hand the function works, because there it runs in your folder. The two lines can go. When a function needs such a file, give it to the task as an argument, `vg.File("stations.txt")`.
-3. Line 9. The files have tenths of a degree, so 32 degrees are `HOT = 320`. `int(value) / 10 >= HOT` in the function is right, too.
-
-</details>
 
 ## Asking for help
 

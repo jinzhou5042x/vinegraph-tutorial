@@ -4,26 +4,7 @@ After this lesson you can cut a script or a notebook of your own into functions 
 
 Before it, [When a Task Fails](../lesson-06). Next, [Graphs That Grow](../lesson-08). Vine Graph itself is installed in [Your First Graph](../lesson-03).
 
-**Files.** This folder has everything of this page.
-
-## The programs
-
-They need nothing besides Vine Graph. Run them in this order in this folder.
-
-```sh
-python3 hot_days_script.py           # 1934 52.3 hot days, after about 4 seconds
-python3 one_cut.py                   # the same line, with 11 tasks
-python3 hot_days_tasks.py            # the same line below a line about the store, with 12 tasks
-python3 hot_days_tasks.py            # the same line, in less than a second
-```
-
-In the video you type into a copy of the script, `cp hot_days_script.py my_days.py`. `one_cut.py` is this copy after the first cut. The loop is a list of tasks, and the last lines are the old ones. `hot_days_tasks.py` has both functions. Its results are in the folder `tables`. Delete that folder to start from the beginning.
-
-The store prints `0 hits, 12 stored` in the first run, so 12 tasks ran, and `12 hits, 0 stored` in the second one, so none did.
-
-All programs have `local=True` and run one task at a time. For several cores write `port=9123` in its place, and start a worker in a second terminal with `vine_worker localhost 9123 --cores 8`, as in [Your First Graph](../lesson-03).
-
-Change `HOT = 320` to `HOT = 300` in `hot_days_tasks.py` and start it again. All 12 tasks run, and it prints `1934 74.0 hot days`. Change `len(hot) >= 3` to `len(hot) >= 5`, and one task runs.
+**Notebook.** [lesson-07.ipynb](lesson-07.ipynb) has the script, its two cuts, the program in cells, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
 
 ## A clock for each block
 
@@ -65,10 +46,6 @@ A name that the block uses and does not make goes in. A name that a later block 
 | Functions in a file of your own | With a worker, `library_files={"helpers.py": "helpers.py"}` on the Executor. See [The Same Program on Workers](../lesson-09) |
 | A plot or a print at the very end | Leave it in the program, after `ex.run()` |
 
-## In a notebook
-
-`hot_days.ipynb` has the program in five cells, and it needs Jupyter. `ex = vg.Executor(local=True)` has its own cell, and `ex.close()` is in the last one. Choose "Restart and run all" once, because a name from a deleted cell is in memory until then.
-
 ## Errors
 
 | You did | You see | Do this |
@@ -79,33 +56,6 @@ A name that the block uses and does not make goes in. A name that a later block 
 | `path.name` in a function that gets `vg.File(path)` | `AttributeError: 'str' object has no attribute 'name'`, because a task gets the path as text | `Path(path).name` |
 | The call by hand prints `False` | The function used a name that the loop had left behind | Call it above the loop, as in the video, and Python names the missing one |
 | `vg.Function(hot_days(path))` | `TypeError`, because the function ran already | `vg.Function(hot_days, vg.File(path))` |
-
-## Exercise
-
-`exercise/start.py` finds the longest frost at each of eleven weather stations. It is one long script. Cut it into functions and make a graph that prints the same table.
-
-```sh
-cd exercise
-python3 start.py
-```
-
-<details><summary>Hint 1</summary>
-
-What a block reads and does not make itself is an argument. The first step in the loop needs `path`. The second step needs `highs` and the name of the station.
-
-</details>
-
-<details><summary>Hint 2</summary>
-
-What a later block reads is returned. The table needs `longest`, the name of the station, and `end`.
-
-</details>
-
-<details><summary>Answer</summary>
-
-It is in `solution.py`. The first line is `45 days until 1977-02-08 at USC00123418`. One function for both steps is fine too. Compare your call by hand with `rows[0]` of the script.
-
-</details>
 
 ## The same step in other systems
 
