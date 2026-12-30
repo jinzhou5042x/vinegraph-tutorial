@@ -93,3 +93,8 @@ The [manual](https://github.com/JinZhou5042/cctools/blob/vine-graph/doc/manuals/
 
 The Hubble Ultra Deep Field is by NASA, ESA, and S. Beckwith (STScI) and the HUDF Team, https://esahubble.org/images/heic0611b/, CC BY 4.0. The weather data is from the
 Global Historical Climatology Network of NOAA, https://www.ncei.noaa.gov/pub/data/ghcn/daily/, public domain.
+
+## License
+
+The programs and the pages are under the [MIT license](LICENSE), so copy them into your own work. The picture and the weather data keep the terms above. Vine Graph itself is a part of
+CCTools, which is under the GNU General Public License, version 2.
