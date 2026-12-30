@@ -62,8 +62,9 @@ To remove all of it, type `conda env remove -n vinegraph` and delete this folder
 | [16. When a Result Can Go](lesson-16) | Read how much disk a run needs at most, and bring it down |
 | [17. When a Worker Disappears](lesson-17) | Say which tasks run again when a worker is gone, and make a loss cost less |
 | [18. Where the Time Goes](lesson-18) | Choose how much work goes into one task, and see in the log whether the choice was good |
+| [19. Debug a Graph](lesson-19) | Go from "it crashed", "it's stuck", or "the number looks wrong" to the first place to look |
 
-More lessons are in the making, on finding errors, sharing a graph, and a whole program.
+More lessons are in the making, on sharing a graph and on a whole program.
 
 ## Something broke
 
@@ -82,6 +83,7 @@ More lessons are in the making, on finding errors, sharing a graph, and a whole 
 | `command not found` on a worker for a tool that you have | [Lesson 10](lesson-10) |
 | No worker connects, or `environment does not match the Manager's` | [Lesson 11](lesson-11) |
 | `Disk quota exceeded` | [Lesson 11](lesson-11) |
+| The bar stops before the end, or a result is wrong and there is no message | [Lesson 19](lesson-19) |
 | `DUE TO TIME LIMIT`, or the second run computes everything again | [Lesson 12](lesson-12) |
 | Idle cores in the middle of a run | [Lesson 14](lesson-14) |
 

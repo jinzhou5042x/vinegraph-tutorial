@@ -2,7 +2,7 @@
 
 After this lesson you can choose how much work goes into one task, and see in the log whether the choice was good.
 
-Before it, [When a Worker Disappears](../lesson-17). Next, Debug a Graph. Vine Graph itself is installed in [Your First Graph](../lesson-03).
+Before it, [When a Worker Disappears](../lesson-17). Next, [Debug a Graph](../lesson-19). Vine Graph itself is installed in [Your First Graph](../lesson-03).
 
 **Files.** This folder has the programs, the Hubble picture, and the same fits for a Pool and for Dask. `make_objects.py` makes `objects.pkl`, which most programs need.
 
