@@ -1,60 +1,51 @@
-# Lesson 13. Plot a run
+# Coming from a Job Array
 
-After this lesson you can draw a run with one command, and you can say what to look for from the plot.
+After this video you can move a job array to Vine Graph, and the script that does the work stays as it is.
 
-Before it, [Compute It Once](../lesson-12). Next, [The Life of a Task](../lesson-14). Vine Graph itself is installed in [Your First Graph](../lesson-03).
+```python
+tasks = [vg.Command("python3 {script} {file}", script=vg.File("count_one.py"),
+                    file=vg.File(path)).set(cache=True, memory=2000)
+         for path in paths]
+```
 
-**Notebook.** [lesson-13.ipynb](lesson-13.ipynb) has the programs, their plots, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
+**Notebook.** [lesson-13.ipynb](lesson-13.ipynb) has the array and the graph. Before it, [Why a Graph?](../lesson-12). The installation is in [Run a Python Loop in Parallel](../lesson-01).
 
-## The rows of a worker
+## The options side by side
 
-Each worker is a gray band. It has a blue row for each task that ran at the same time as others, and two rows for files under them.
+| | SGE | HTCondor | Vine Graph |
+|---|---|---|---|
+| How many | `-t 1-800` | `queue file matching files tiles/*.npy` | `for path in paths` |
+| Which file | `$SGE_TASK_ID` | `$(file)` | `file=vg.File(path)` |
+| Memory for one file | `-l h_vmem=2G` | `request_memory = 2000` | `.set(memory=2000)` |
+| Cores for one file | `-pe smp 4` | `request_cpus = 4` | `.set(cores=4)` |
+| How many jobs at a time | `-tc 10` | `max_materialize = 10` | `vine_factory --max-workers 10` |
+| Look at them | `qstat` | `condor_q` | `ex.run(tasks)` waits and shows a bar |
+| The outputs | One file for each job | One file for each job | `task.result()` is what the command printed, and `task.file(name)` is a file that it wrote |
+| One has failed | Find its number, `qsub -t 7` | `max_retries = 2`, or submit it alone | The error names the task. Repair it and start the program again |
+| A second step | `-hold_jid` | DAGMan | The task as an argument |
 
-| Row | What it shows |
-|---|---|
-| Blue | The tasks, one box for each. A box holds the start of the process, the input, the function, and the result |
-| Gray, with thin lines | Files that came to the worker |
-| Orange | Files that the tasks wrote there |
+## The workers
 
-## What you see, and what it often means
+An array asks for a machine for each file. With Vine Graph each job is a worker that takes one file after the other, so only the workers wait in the queue.
 
-| You see | It often means | You look at |
+```sh
+vine_factory -T uge login.example.edu 9000 \
+    --cores 4 --memory 8000 --disk 16000 --min-workers 0 --max-workers 10
+vine_factory -T condor login.example.edu 9000 \
+    --cores 4 --memory 8000 --disk 16000 --min-workers 0 --max-workers 10
+```
+
+The program needs `vg.Executor(port=(9000, 9100), store="results")` for that, and `--memory` is for all four tasks of a worker together. On SGE the limit may count for each core, so ask your site. Everything else is in [Many Machines](../lesson-07).
+
+## Mistakes
+
+| You see | What happened | You do this |
 |---|---|---|
-| White at the left of a band | The worker connected later | The queue of the cluster. The program is fine |
-| Gray before the first box | The worker starts Python and loads the modules of `library_modules` | Nothing. It happens once for each worker |
-| Fewer blue rows than the worker has cores, on all workers | The tasks hold more cores than they use, or the graph has fewer tasks ready than you have cores | `cores=` first, then the graph |
-| Fewer blue rows on one worker | It was started with fewer cores, or its memory holds fewer tasks | The command that started it |
-| One row in the whole plot | One task exists at a time | `.result()` in a loop. Make all the tasks, then one `ex.run()` for the last one |
-| A hole in the middle | The program waits for all results before it makes the next tasks | `.result()` between two steps. Give the tasks to the next tasks as arguments |
-| Full rows, and a slow run | The functions take long, or the tasks are so short that starting them costs more than the work | The number of tasks, with `--mode stats` below. Starting one took 22 thousandths of a second here |
-| Fewer bands than workers | A worker that had no task is missing in the plot | The program first, then `vine_status` |
-
-## The commands
-
-| You want | You type |
-|---|---|
-| All 21 plots in one web page | `vine_plot_run --log vine-run-info/most-recent` |
-| The same again, after the run has gone on | `vine_plot_run --log vine-run-info/most-recent --refresh` |
-| An older run | `ls vine-run-info`, and its name in place of `most-recent` |
-| The plot of the workers alone, in a few seconds | `vine_plot_txn_log vine-run-info/most-recent/vine-logs/transactions workers.png --legend none` |
-| The tasks one below the other | The same with `--mode tasks` |
-| The number of tasks and the bytes that moved | `vine_plot_txn_log --mode stats vine-run-info/most-recent/vine-logs/transactions` |
-| Tables for a program of your own | `vine_plot_txn_log --mode csv vine-run-info/most-recent/vine-logs/transactions run`. It writes `run_0_tasks.csv`, `run_0_workers.csv`, and `run_0_transfers.csv` into the current folder |
-| Tasks that were lost with a worker, in red | `--expand-waiting` |
-| The logs in another folder | `vg.Executor(..., run_info_path="folder")` |
-
-The last line of `vine_plot_run` has the path of the web page. It is one file with all its plots inside. When the run was on a login machine, copy the file to your own computer and open it there.
-
-## When something goes wrong
-
-- **The plot is the one of an older run.** Your last program ran with `local=True`, which has no workers and writes no log, so `most-recent` is still the run before it.
-- **`no such path`.** No program with a worker ran in this folder. `vine-run-info` is in the folder in which the program was started.
-- **The plot shows an older state of the same run.** The command keeps the plots that are already there and prints `reuse`. Add `--refresh`.
-- **`no transactions under`.** The path is the folder above. It has to be the folder of one run, such as `vine-run-info/most-recent`.
-- **`[WARN] failures`.** No task of the run finished, so four plots have nothing to show. The others are there.
-- **`ModuleNotFoundError: No module named 'matplotlib'`.** `conda install -c conda-forge matplotlib` in the environment of lesson 3.
+| `No such file or directory` for a file that the script opens by itself | The command runs in a folder of its own | Name the file in the command, `{limits}`, and give it with `vg.File` |
+| `python3: can't open file 'count_one.py'` | The script is in the text of the command by its name | `{script}` with `script=vg.File("count_one.py")` |
+| All files run again after a copy of the data | The copies have other times | `cp -p`, or `rsync -t` |
 
 ## Sources
 
-- The systems in the table of the video, [Dask](https://distributed.dask.org/en/latest/diagnosing-performance.html), [Ray](https://docs.ray.io/en/latest/ray-core/api/doc/ray.timeline.html), [Parsl](https://parsl.readthedocs.io/en/stable/userguide/advanced/monitoring.html), [Snakemake](https://snakemake.readthedocs.io/en/stable/snakefiles/reporting.html), [Slurm](https://slurm.schedmd.com/sacct.html). Parsl needs `pip install 'parsl[monitoring,visualization]'` for its two commands. The manual of Ray asks for `RAY_PROFILING=1`, and version 2.61 wrote the file without it. `ray.timeline()` has to run before the program ends. [Nextflow](https://docs.seqera.io/nextflow/reports) draws a timeline when it is started with `-with-timeline`.
-- The programs behind the page with the long strip are in [other-systems/lesson-13](../other-systems/lesson-13). All systems had four processes on the same four cores, and the time goes from the first call to the last one. With the strip put first by hand the pool takes 25 seconds, and Dask takes 27 with [`priority=`](https://distributed.dask.org/en/latest/priority.html).
+- SGE, `man qsub`
+- HTCondor, [submitting many similar jobs](https://htcondor.readthedocs.io/en/latest/users-manual/submitting-a-job.html)

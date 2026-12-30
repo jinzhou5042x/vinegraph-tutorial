@@ -1,84 +1,92 @@
-# Lesson 7. From a script to functions
+# Many Machines
 
-After this lesson you can cut a script or a notebook of your own into functions that become tasks.
-
-Before it, [When a Task Fails](../lesson-06). Next, [Graphs That Grow](../lesson-08). Vine Graph itself is installed in [Your First Graph](../lesson-03).
-
-**Notebook.** [lesson-07.ipynb](lesson-07.ipynb) has the script, its two cuts, the program in cells, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
-
-## A clock for each block
+After this video you can get workers from HTCondor or SGE, and find out why none comes.
 
 ```python
-import time
-
-start = time.time()
-...                                  # one block of your script
-print(f"loop {time.time() - start:.3f} s")
+with vg.Executor(port=(9000, 9100), store="results") as ex:
+    print("The port is", ex.port)
+    ex.run(tasks)
 ```
 
-## A sheet for your own script
+**Notebook.** [lesson-07.ipynb](lesson-07.ipynb) has the programs, and it needs no cluster. Before it, [Crashed, Stuck, or Wrong](../lesson-06). The installation is in [Run a Python Loop in Parallel](../lesson-01).
 
-One row for each block. Print it, or copy it.
+## The command for your cluster
 
-| Block | What goes in | What comes out | Seconds | How many times |
-|---|---|---|---|---|
-| Loop over the stations | `path`, and `HOT` stays on top | `table` | 0.3 | 11 |
-| Average and best year | `tables` | one line of text | 0.002 | 1 |
-| | | | | |
+`login.example.edu` is the machine where your program runs, and `hostname -f` prints its name. 9000 is the port that your program printed. Start the command in a folder that all machines of the cluster see, with your environment active.
 
-A name that the block uses and does not make goes in. A name that a later block uses comes out. Seconds times how many times, divided by the cores, is the time to expect. Measure ten of your files first. A real run takes a little longer, because workers have to start and files have to get there. With thousands of files that take less than a second each, give a task a list of a hundred files and put the loop into the function. Our eleven are few enough.
+**HTCondor.** Without `--memory` and `--disk` a worker gets very little of both.
 
-## What your script does, and what you write
+```sh
+vine_factory -T condor login.example.edu 9000 \
+    --cores 4 --memory 8000 --disk 16000 \
+    --min-workers 0 --max-workers 10
+```
 
-| Your script | You write |
+**HTCondor without a shared disk** gets the environment as one file of a few hundred megabytes. Each worker unpacks it once.
+
+```sh
+poncho_package_create "$CONDA_PREFIX" env.tar.gz
+vine_factory --poncho-env env.tar.gz -T condor ...
+```
+
+**SGE.** The name of the system is `uge`. The factory asks for the cores with `-pe smp 4`, and `qconf -spl` lists the names of your site. On many sites `h_vmem` counts for each core, so four cores with `--memory 8000` ask for 32 GB there. Then put a quarter of the memory of the job into your line, and tell the worker the whole number with `--extra-options="--memory 8000"`.
+
+```sh
+vine_factory -T uge login.example.edu 9000 \
+    --cores 4 --memory 8000 --disk 16000 \
+    --min-workers 0 --max-workers 10 \
+    --batch-options="-l h_rt=02:00:00"
+```
+
+**Your own computer.** This one is for trying it out.
+
+```sh
+vine_factory -T local localhost 9000 \
+    --cores 1 --memory 1000 --disk 1000 \
+    --min-workers 0 --max-workers 4
+```
+
+We ran the first and the last program of the notebook with `-T local`. For HTCondor and SGE we wrote down what the factory asks them for. Your site can have rules of its own.
+
+## The options
+
+| You want | You write |
 |---|---|
-| A loop that reads one file each time | `[vg.Function(count, vg.File(path)) for path in paths]` |
-| A round that needs the result of the round before | Keep the whole loop in one function. The tasks are what surrounds it, such as one population, one start value, or one sample each |
-| A loop over parameters | `[vg.Function(simulate, value) for value in values]` |
-| `results.append(result)` in the loop | `return result` in the function, and `results = [task.result() for task in tasks]` after the run |
-| `results[name] = result` in the loop | `return result`, and `results = {name: task.result() for name, task in zip(names, tasks)}` after the run |
-| A block that makes two things for later | `return table, picture`, and `task[0]` and `task[1]` as arguments of the next tasks |
-| A constant at the top | Leave it there. It goes with the function, and the store notices when it changes |
-| `table.to_csv("year.csv")` in the loop | The same line in the function, and `task.file("year.csv")` where you make the task. See [Many Tasks, Files, and Commands](../lesson-05) |
-| `os.chdir(...)` or a path that starts in your home directory | `vg.File(path)` as an argument. The function gets a path that works where it runs |
-| A data frame that later blocks change in place, `df["ratio"] = ...` | `return df` at the end of the function, and the new name in the next one. Each task has its own copy |
-| Methods of one large object | A function that gets the object, calls the method, and returns the result |
-| Functions in a file of your own | With a worker, `library_files={"helpers.py": "helpers.py"}` on the Executor. See [The Same Program on Workers](../lesson-09) |
-| A plot or a print at the very end | Leave it in the program, after `ex.run()` |
+| More workers | `--max-workers 100` |
+| More than five new jobs at a time | `--workers-per-cycle 20` |
+| No jobs while your program has nothing to do | `--min-workers 0`. The default is 5 |
+| Fewer workers for the same tasks | `--tasks-per-worker 8`. Without it the factory asks for one worker for each waiting task |
+| Workers that wait longer for the next task | `--timeout 900`. The default is 300 seconds, and then the job ends |
+| Workers with GPUs | `--gpus 1`, and what your site asks for in `--batch-options` |
+| Another option of your batch system | `--batch-options="..."`. The text goes to `qsub`, or into the submit file of HTCondor, as it is |
+| Machines from two clusters | A factory on each of them. Each one counts all workers of the program |
 
-## Errors
+- **Stop the factory** with Control C. It takes its jobs back, and tasks that ran on them run again on other workers. You can start it again with other numbers while your program runs.
+- **The login machine.** Many sites end long programs there. Ask which machine is meant for them.
+- **The disk of the program.** Copies of results are in `vine-run-info` in the folder of the program, up to 1,536 GB. With a smaller quota write `vg.Executor(..., params={"vault-disk-limit": 100})` for 100 GB.
 
-| You did | You see | Do this |
+## No worker comes
+
+Go through the places in this order. The first no is the place with the problem.
+
+| Place | Ask | You type | When the answer is no |
+|---|---|---|---|
+| 1. The factory | Is `needed` more than zero, and does the table have a row? | Look at its terminal | It asks at another machine or port, or your program has ended |
+| 2. The batch system | Are my jobs in the queue, or running? | `condor_q` or `qstat` | Read the terminal of the factory for a message of the batch system. Without one the job ended at once, and then the folder is often the reason |
+| 3. A machine | Does a worker connect? | `condor_submit -i` or `qlogin`, and there `vine_worker login.example.edu 9000 --cores 4` | Its message says why |
+
+| You see | What happened | You do this |
 |---|---|---|
-| A function adds to a list of the program, `tables.append(table)` | No error. With a worker the list is empty after the run, and with a store it is empty in the second run | `return table`, and read `task.result()` |
-| A name of the script is missing in the function | `NameError: name 'HOT' is not defined` | Make it an argument, or a constant at the top |
-| `return` is missing | No error from this function, and every result is `None`. The function that reads them fails | `return table` in the last line |
-| `path.name` in a function that gets `vg.File(path)` | `AttributeError: 'str' object has no attribute 'name'`, because a task gets the path as text | `Path(path).name` |
-| The call by hand prints `False` | The function used a name that the loop had left behind | Call it above the loop, as in the video, and Python names the missing one |
-| `vg.Function(hot_days(path))` | `TypeError`, because the function ran already | `vg.Function(hot_days, vg.File(path))` |
+| `couldn't connect to ... port 9005: Connection refused` | No program listens at this port | Compare it with the port that your program printed |
+| `couldn't connect to ...: Connection timed out` | A firewall is between the two machines | Ask your site for open ports |
+| `waiting connection: 1` for minutes, and an empty queue | The job ended at once. With SGE a factory in `/tmp` does this, since the other machines have another `/tmp` | Start the factory in a shared folder |
+| Workers are there, and nothing runs | The tasks are larger than the workers | Look for `requests` in the terminal of your program, and give the workers more |
+| `unknown batch queue type: sge` | The name is `uge` | `-T uge` |
+| `environment does not match the Manager's` | The worker has another environment than the program | Activate the same one before you start the factory, or pack it again |
+| `Disk quota exceeded` | The copies of results fill your folder | See the disk of the program above |
 
-## The same step in other systems
+## Who can connect
 
-`hot_days` and `hottest` ran without a change in all of them, and each printed `1934 52.3 hot days`.
+Any worker that reaches the port gets tasks, and results travel without encryption. So take ports that only the machines of your cluster can reach, and ask your site about them.
 
-- `multiprocessing`, `pool.map(hot_days, paths)`, below `if __name__ == "__main__":`, because each process imports your program. https://docs.python.org/3/library/multiprocessing.html
-- Dask, `dask.delayed(hot_days)(path)`. https://docs.dask.org/en/stable/delayed.html
-- Ray, `ray.remote(hot_days).remote(path)`, and `hottest(ray.get(tables))`. https://docs.ray.io/en/latest/ray-core/tasks.html
-- Parsl, `python_app(hot_days)(path)`, and `hottest([table.result() for table in tables])`. It ran here with threads. For Parsl's workers in other processes, put the imports and `HOT` into the function. https://parsl.readthedocs.io/en/stable/userguide/apps/python.html
-
-## A cache on a function
-
-`joblib.Memory` keeps the results of a function in a folder and compares its code and its arguments. A number that stands outside of the function is in neither of them, so write it as an argument there, `def hot_days(path, HOT)`. Vine Graph also compares the constants and the helper functions that a function uses. Both ran on this page's program with joblib 1.6.0.
-
-| Change | Vine Graph | joblib |
-|---|---|---|
-| `HOT = 300` at the top | 12 tasks run, `1934 74.0 hot days` | 0 calls, `1934 52.3 hot days` |
-| `HOT = 300`, with `HOT` as an argument | | 12 calls, `1934 74.0 hot days` |
-| `len(hot) >= 5` | 1 task runs | 1 call |
-| A comment in `hot_days` | 0 tasks run | 11 calls |
-
-https://joblib.readthedocs.io/en/stable/user_guide/memory.html
-
-## Credit
-
-Weather data from the National Centers for Environmental Information of NOAA, Global Historical Climatology Network daily, public domain. A frost here is a day on which the highest temperature stayed below 0 degrees Celsius.
+A program can also have a name, `vg.Executor(port=(9000, 9100), name="galaxies-ana")`, and then workers find it with `-M galaxies-ana` in the place of the machine and the port. The name is on a public list, together with your login name, the address, and the folder of the program.

@@ -1,72 +1,66 @@
-# Lesson 20. Share your graph
+# Data and Disk
 
-After this lesson you can give somebody a folder that runs with one command and starts from the results that you have.
+After this video you can say how many megabytes a run sends and holds, and bring both numbers down.
 
-Before it, [Debug a Graph](../lesson-19). Next, [The Whole Program](../lesson-21). Vine Graph itself is installed in [Your First Graph](../lesson-03).
-
-**Notebook.** [lesson-20.ipynb](lesson-20.ipynb) has the folder, the program in it, the shared store, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
-
-## The folder that you send
-
-| File | What is in it |
-|---|---|
-| `README.md` | What it is, what one needs, whether it works here, how one runs it, and whose data these are |
-| `hot_days.py` | The functions, one function that makes the graph, and the command line |
-| `check.py`, `small/` | A run with three small files, and the answer that you know |
-
-## The program in three parts
-
-```python
-def hot_days(path, hot):                    # 1. the work, which runs in the tasks
-    ...
-
-def hottest_year(folder, hot=32):           # 2. the graph, which another program can import
-    ...
-    return vg.Function(hottest, station_tasks)
-
-if __name__ == "__main__":                  # 3. the command line, for a person
-    parser = argparse.ArgumentParser()
-    parser.add_argument("stations")
-    parser.add_argument("--port", type=int)
-    args = parser.parse_args()
-    with vg.Executor(port=args.port, local=not args.port) as ex:
-        print(ex.run(hottest_year(args.stations)).result())
+```sh
+LOG=vine-run-info/most-recent/vine-logs/transactions
+vine_plot_txn_log --mode stats $LOG       # "Bytes transferred" is what your program has sent
+python3 disk.py                           # the most that was on the disks of the workers, and a picture
 ```
 
-A path, a port, a name of a machine, and a number that others may want to change become arguments. A task cannot be saved in a file, `pickle` ends with `Task(...) cannot be serialized`. So send the function that makes the tasks.
+**Notebook.** [lesson-20.ipynb](lesson-20.ipynb) has the programs, their numbers, `disk.py`, and an exercise. Before it, [Why Is It Slow?](../lesson-19). The installation is in [Run a Python Loop in Parallel](../lesson-01).
 
-## The graph in another program
+## Which way for which data
 
-`more.py` lies next to `hot_days.py`, so Python finds it. With workers, its Executor has to send them this file.
+| You have | You write | What travels |
+|---|---|---|
+| A small value | `vg.Function(fit, 5)` | It goes with the task |
+| A file on your disk | `vg.File("hubble.jpg")` | One copy for each worker. The function gets a path |
+| The result of another task | `vg.Function(count, clean_task)` | It stays on its worker, or goes from there to the worker of the next task |
+| One table for all tasks | `sky = np.load("sky.npy")` before the list, and `sky` in each task | One copy for each worker, because it is the same object |
+| One object that is very large, such as a model | `vg.Executor(shared={"model": model})` and `vg.Shared("model")` | One copy for each worker, loaded when the worker starts |
+| Many results for one task | `vg.Each(*tasks)` | The same as a list, and one of them is in memory at a time |
+| A folder that all machines see | The path as a string | Each task reads it from the shared disk |
 
-```python
-with vg.Executor(port=9123, library_files={"hot_days.py": "hot_days.py"}, library_modules=["hot_days"]) as ex:
-```
+## A disk is full
 
-## One store for several people
+`No space left on device` and `Disk quota exceeded` mean the same here. Find out which disk it is.
 
-The notebook plays two people with one store. This is what has to be the same for them.
+| Where | How to look | What helps |
+|---|---|---|
+| The folder of your program | `du -sh vine-run-info` while the program runs | `params={"vault-disk-limit": 20}` allows 20 GB of copies. Without the line it is 1,536 GB. When the limit is reached the run goes on, and results wait on the workers for longer. The logs of old runs stay until you delete them |
+| The disk of a worker | `python3 disk.py` after a run | `params={"task-priority-mode": "depth-first"}`, a small task in front of the one that reads everything, or a larger disk with `vine_worker --workspace FOLDER`. `--disk 20000` tells the worker that it may use 20,000 MB |
 
-| Has to be the same | May differ |
+`task-priority-mode` can be `largest-input-first`, which is what you get without the line, `depth-first`, or `fifo`. No order is the best one for every graph, so run yours with two of them and ask `disk.py`.
+
+## What stays, and until when
+
+| What | It stays until |
 |---|---|
-| The code of the function, and of the functions that it calls | The folder and the name of the program |
-| Its arguments | The person who runs it |
-| Path, size, and time of each input file | Local or on workers |
-| The installation, with Python, Vine Graph, and the packages that the functions import | The options that a task does not see, such as the port |
-| The constants of the program that the function reads | The other functions of the program |
+| A result between two steps | All tasks that read it are done, and their results are safe |
+| A result that you asked for, or that no task reads | Your program lets go of the task, with `del` or at the end of a function |
+| A `vg.File` or a value | The end of the run |
+| A result in a store ([Change One Line, Run One Task](../lesson-03)) | You delete it |
 
-- **The data stay in one place.** A copy of the stations has another path, so nothing is found and everything runs again. Send the path of the folder.
-- **One installation.** A package such as numpy counts with its path and time, and Python with its whole version text. Two people with an environment of their own can miss each other's results, so use one environment on the shared disk.
-- **Functions in a file of their own.** A task whose function comes from a module that the program imports counts this module with its path, size, and time. Two people with two copies of the module share nothing. And a program that imports `hot_days.py` does not find what `python3 hot_days.py` has stored. It computes once, and finds its own results from then on. When several people import a module, let all of them import it from one shared folder.
-- **Permissions.** Everybody who reads needs to be allowed to read the folder of the store, and everybody who adds results needs to be allowed to write there. For a group, make an empty folder once with `mkdir -p results && chgrp GROUP results && chmod 2770 results`, and let each person type `umask 002` in the terminal before a run, because the folders inside of the store take their permissions from it. A store that you have already needs `chmod -R g+w results`, too. We looked at the permissions that come out of this, and we ran it with one user and two folders. A store that may only be read still gives its results, and a local run says for each new one that it could not be kept.
-- **Trust.** Reading a result runs Python's `pickle`, which can run code. Share a store with people whose programs you would run, too.
+## Mistakes
 
-[Compute It Once](../lesson-12) has more on the store.
+| You see | What happened | You do this |
+|---|---|---|
+| The program gets slower or runs out of memory with more files | A list of `.result()` goes into other tasks, so all of it is in your program at once | Give the tasks to the next ones |
+| Each task gets a copy of its own | The object is made again inside of the list, as in `np.load(...)` for each task | Load it once before the list |
+| `FileNotFoundError` in a task | The function opened a path of your machine | `vg.File(path)`, and open the path that the function gets |
+| A `.result()` after the run takes seconds | The result had been deleted, so its task runs again | Ask with `ex.run([last_task, clean_tasks[5]])` when you know it before |
+| `vg.Each` is slow in a function | The function goes through it several times, and each pass loads everything again | One loop, or a list when the function needs all of them |
 
-## The same in other systems
+## The numbers
 
-- [Nextflow](https://docs.seqera.io/nextflow/sharing) runs a pipeline from GitHub with `nextflow run acme/hello`. With [storeDir](https://docs.seqera.io/nextflow/reference/process/directives/store-dir) the files of a process stay in one folder, and a task whose files are there is skipped. Its page says that this directive is deprecated in version 26.10.
-- [Snakemake](https://snakemake.readthedocs.io/en/stable/snakefiles/modularization.html) runs a Snakefile from GitHub with `snakemake -s gh:acme/hello@v1`, and it uses the rules of another one with `module` and `use rule`. Its [cache between projects](https://snakemake.readthedocs.io/en/stable/executing/caching.html) is a folder in `SNAKEMAKE_OUTPUT_CACHE`. One starts Snakemake with `--cache`, and it takes the rules named there or marked with `cache: True`. Its page calls it experimental.
-- [Snakemake](https://snakemake.readthedocs.io/en/stable/snakefiles/deployment.html) also packs a project into one file with `snakemake --archive my-workflow.tar.gz`.
+One run each on 2026-12-29 on eight cores, with 64 tiles of 0.5 MB.
 
-The data come from [GHCN-Daily](https://www.ncei.noaa.gov/pub/data/ghcn/daily/) of NOAA.
+| Program | Sent | On the disk at most |
+|---|---|---|
+| `home.py` | 64 MB | |
+| `stay.py` | 32 MB | |
+| `one_file.py` | 1.2 MB | 31 MB |
+| `deep.py` | 1.2 MB | 4 MB |
+
+The sum of twenty pictures needed 761 MB of memory with the list and 138 MB with `vg.Each`. A picture has 34 MB there, and the rest is Python with its packages.

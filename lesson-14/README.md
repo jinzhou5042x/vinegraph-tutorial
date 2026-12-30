@@ -1,73 +1,78 @@
-# Lesson 14. The life of a task
+# Coming from Dask
 
-After this lesson you can take a hole in the plot of your own run, and say from the log what the idle cores waited for.
+After this video you can run a Dask graph on the workers of Vine Graph, and write your futures anew.
 
-Before it, [Plot a Run](../lesson-13). Next, [Where the Data Is](../lesson-15). Vine Graph itself is installed in [Your First Graph](../lesson-03).
+```python
+from ndcctools.vine_graph.adaptors import from_dask
 
-**Notebook.** [lesson-14.ipynb](lesson-14.ipynb) has the programs, their logs, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
+tasks = from_dask(dict(total.dask))
+with vg.Executor() as ex:
+    print(ex.run(tasks[total.key]).result())
+```
 
-## A hole in your own run
+**Notebook.** [lesson-14.ipynb](lesson-14.ipynb) has a graph with `dask.delayed`, the same graph in Vine Graph, and a program with futures. Before it, [Why a Graph?](../lesson-12). The installation is in [Run a Python Loop in Parallel](../lesson-01),
+and this video needs `pip install "dask[array]"` too.
 
-1. Draw the plot of the workers as in lesson 13, and read a second in the middle of the hole.
-2. Write the tables with `vine_plot_txn_log --mode csv vine-run-info/most-recent/vine-logs/transactions run`.
-3. Run `python3 hole.py SECOND`. The program is in the notebook.
+In the tables, `ex` is the open `vg.Executor`, `f` is your function, and `client` is the one of `dask.distributed`.
 
-| `hole.py` says | You look at | Often it is |
+## Your graph
+
+| In Dask | In Vine Graph | Good to know |
 |---|---|---|
-| `0 ready`, and cores are idle | The task that runs, the size of its input, and the line of your program that waits for it | `.result()` too early, between two steps, or one piece that is much larger than the others |
-| Many are ready, and cores are idle | `requested_cores` and `requested_memory` | A setting that is higher than the task needs, so a second task has no room on the worker |
-| Many are ready, and all cores are busy | The workers | A good run. More workers make it faster |
-| Many are ready, in the first seconds | The start of the workers | The workers load Python and the packages in `library_modules`. The first tasks are sent already, so `hole.py` counts them as running |
-| `0 ready` and `0 running` | The program | The run is over at that second, or the program computes something itself between two steps |
+| `total = dask.delayed(f)(x)`, `total.compute()` | `tasks = from_dask(dict(total.dask))`, `ex.run(tasks[total.key]).result()` | It runs only what `total` needs |
+| The same, written new | `task = vg.Function(f, x)`, `ex.run(task).result()` | A list of tasks is an argument like any other |
+| `dask.array`, `dask.bag` | `total = dask.delayed(x)` first, then the same two lines | `dask.delayed` puts the whole answer under one key |
+| `dask.dataframe` | The same | Shuffles need `dask.config.set({"dataframe.shuffle.method": "tasks"})`. We haven't tried data frames for this class |
+| A file that the graph opens by its path | The path goes to the task as text | Write complete paths, `Path("tiles").resolve()`, and the workers need the shared file system. With `vg.Function` and `vg.File(path)` the file travels |
+| `dask.annotate(retries=...)` | `.set(...)` on the tasks of `from_dask`, before the run | `from_dask` doesn't read annotations |
+| `get_client()` inside a task | `vg.Expand(builder, task)` | See [Tasks That Make Tasks](../lesson-18) |
 
-## The five lines of a task
+## Futures
 
-| Line | What it means |
-|---|---|
-| `READY` | All inputs of the task are there. A task that still waits for another task has no line yet |
-| `RUNNING` | The manager has sent it to a worker. The first tasks of a worker start after it has loaded your packages |
-| `WAITING_RETRIEVAL` | Its function has ended |
-| `RETRIEVED` | The manager has taken note of the result |
-| `DONE` | Vine Graph has finished with the task, and the tasks after it can get ready |
-
-These are the lines of a task that runs once on a worker. One that was lost with its worker has `READY` and `RUNNING` again. The first word of each line is the time in millionths of a second since 1970. The tasks get their numbers when they are ready. So the tasks that wait for nothing have the order of your list, and task 1 is the first tile. After them come one or two numbers for the libraries, the processes that run your functions on the workers, and then the other tasks. To get from one of those back to your list, look into `taskgraph` with `grep 'TASK T100 '`. The word after `INPUTS` that starts with `temp-` is the file that it read, and a `grep` for this word finds the task that made it.
-
-## The columns of the tables
-
-`run_0_tasks.csv` has one row for each task that has come back. A task that was lost with a worker and ran again has one row, and with `--expand-waiting` it has one for each time. While a program still runs, the tasks that wait or run are missing, so `hole.py` is for runs that have ended.
-
-| Column | What it has |
-|---|---|
-| `READY`, `RUNNING`, `WAITING_RETRIEVAL`, `RETRIEVED`, `DONE` | The five lines in seconds, counted from the start of the Executor |
-| `time_worker_start`, `time_worker_end` | The box in the plot |
-| `requested_cores`, `requested_memory` | What you gave to `.set()`. 0.0 means that you said nothing, and then a task gets one core |
-| `size_input_mgr` | Megabytes that the manager sent to the worker for this task. Results that came from another worker are not in it |
-| `worker_id` | The worker that ran it, with the same name as in `run_0_workers.csv` |
-
-## The four logs
-
-All are in `vine-run-info/most-recent/vine-logs`.
-
-| File | You ask | One way to read it |
+| In Dask | In Vine Graph | Good to know |
 |---|---|---|
-| `transactions` | What did this task wait for? | `grep 'TASK 17 '` |
-| `performance` | How many tasks waited, and when? | `cut -d' ' -f1,14` has the time and the ready tasks. The first line names the columns, and it starts with a sign that makes them one too many |
-| `taskgraph` | Where does this file come from? | `grep 'TASK T17 '`, and then a `grep` for the last word of that line. After `one_graph.py` it finds task 17 and the four fits that read its file |
-| `debug` | What went wrong? | Send it along when you ask for help. It has the names of your machines and folders, so read it first |
+| `client.submit(f, x)` | `ex.submit(vg.Function(f, x))` | It starts at once, and you get the task back |
+| `client.map(f, xs)` | `ex.submit([vg.Function(f, x) for x in xs])` | |
+| `client.gather(futures)` | `[task.result() for task in tasks]` | Read results before the `with` block ends |
+| `as_completed(futures)` | `ex.as_completed(tasks)` | Submit them first |
+| `future.cancel()` | `task.cancel()` | Tasks that read a cancelled one are cancelled too |
+| `future.exception()` | `error.exception` of a `vg.TaskError` | |
+| `client.scatter(model, broadcast=True)` | `shared={"model": model}` on the Executor, and `vg.Shared("model")` as the argument | Loaded once for each worker. Tasks that read it aren't kept in the store |
 
-`vine_plot_run` from lesson 13 has the ready tasks as a line too, in its last plot, "Compose - task-state".
+## Settings and machines
 
-## When something goes wrong
+| In Dask | In Vine Graph | Good to know |
+|---|---|---|
+| `Client()` on a laptop | `vg.Executor()` | It starts a worker with at most 8 cores |
+| `SGECluster(...)`, `HTCondorCluster(...)` | `vine_factory -T uge` or `-T condor`, with `--max-workers 100` | See [Many Machines](../lesson-07) |
+| `cluster.adapt(minimum=0, maximum=100)` | `--min-workers 0 --max-workers 100` | |
+| `resources={"GPU": 1}`, threads for a task | `.set(cores=4, memory=8000, gpus=1)` | Memory is in megabytes |
+| `retries=3` | `.set(retries=3, retry_on=OSError)` | |
+| `KilledWorker` after 4 lost workers | A lost worker never ends a task, until you give `retries` | |
+| `client.upload_file("helpers.py")` | `library_files={"helpers.py": "helpers.py"}`, `library_modules=["helpers"]` | See [What a Worker Lacks](../lesson-08) |
+| The dashboard | A bar in the terminal, and `vine_plot_run` after the run | |
 
-- **The tables are from an older run.** `vine_plot_txn_log` writes them when you ask for it, so give the command again after each run. After a run with `local=True` there is no new log, and `most-recent` is the run before it.
-- **`FileNotFoundError: ... 'run_0_tasks.csv'`.** The tables are in the folder in which you gave the command, without the folder of the name that you typed. Run `hole.py` there.
-- **`IndexError: list index out of range`.** `hole.py` needs a second, as in `python3 hole.py 12`.
-- **`grep` finds nothing.** The space after the number belongs to the pattern, and it keeps 170 out when you look for 17.
-- **`ModuleNotFoundError: No module named 'pandas'`.** `conda install -c conda-forge pandas` in the environment of lesson 3.
+## Results that stay
+
+With `.set(cache=True)` on the tasks and `store="results"` on the Executor, a second start takes what is there. In the video 32 of 33 tasks come from the store. The sum runs again, because its argument is a list to which `dask.delayed` gives a new key in
+every run.
+
+## Only in Dask
+
+`Lock`, `Semaphore`, `Queue`, `Variable`, `Event`, actors, `add_done_callback`, the asynchronous client, `client.run`, and the live page in the browser.
+
+## Mistakes
+
+| You see | What happened | You do this |
+|---|---|---|
+| `No such file or directory: 'tiles/00.npy'` | The task runs in a folder of its own | Give Dask complete paths |
+| `No module named 'dask'` on a worker | The graph has Dask's own functions in it | Dask 2024.12 or later in the environment of the workers |
+| `'Array' object has no attribute 'key'` | `total` is an array, which has a key for each block | `total = dask.delayed(array)` first |
+
+## The lost worker
+
+298 and 2 tasks come from the runs of [When a Worker Disappears](../lesson-11). A graph has 480 tasks in 60 rounds, and one of two workers is lost in round 38. Each system ran once on 2026-12-29, with Dask 2026.11.0.
 
 ## Sources
 
-- The names of the two waits in the table of the video come from [Slurm](https://slurm.schedmd.com/job_reason_codes.html), Dask with one page for the [scheduler](https://distributed.dask.org/en/latest/scheduling-state.html) and one for the [worker](https://distributed.dask.org/en/latest/worker-state.html), [Ray](https://raw.githubusercontent.com/ray-project/ray/master/src/ray/protobuf/common.proto), and [Parsl](https://parsl.readthedocs.io/en/stable/stubs/parsl.dataflow.states.States.html).
-- After the run, [`sacct`](https://slurm.schedmd.com/sacct.html) has the time at which a job of Slurm became eligible, the time at which it started, and the wait between them as `Planned`. For Ray, [`ray list tasks --detail`](https://docs.ray.io/en/latest/ray-observability/user-guides/cli-sdk.html) needs a running cluster with its dashboard. For Parsl, [`MonitoringHub`](https://parsl.readthedocs.io/en/stable/userguide/advanced/monitoring.html) goes into the config, and `parsl_states.py` in the folder below reads its database.
-- The programs in [other-systems/lesson-14](../other-systems/lesson-14) ask Dask, Ray, and Parsl for the times of one fit.
-- In a version from before December 29, 2026 the manager could hold a finished task for up to 340 thousandths of a second.
+- Dask, [task graphs](https://docs.dask.org/en/stable/graphs.html), [futures](https://docs.dask.org/en/stable/futures.html), [memory](https://distributed.dask.org/en/stable/memory.html), [killed workers](https://distributed.dask.org/en/stable/killed.html)

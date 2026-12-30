@@ -1,83 +1,65 @@
-# Lesson 6. When a task fails
+# Crashed, Stuck, or Wrong
 
-After this lesson you can find the file behind a failed task, finish all the others, and repair the rest without starting over.
+After this video you know the first place to look when a program crashes, hangs, or gives a wrong number.
 
-Before it, [Many Tasks, Files, and Commands](../lesson-05). Next, [From a Script to Functions](../lesson-07). Vine Graph itself is installed in [Your First Graph](../lesson-03).
+| You say | Look here first | Then |
+|---|---|---|
+| It crashed | The last line of the message, and the name of the task above it | `task.result()` of the tasks before it |
+| It hangs | The tasks that are not done, with the lines below | One of them, called by hand |
+| The number is wrong | `task.result()` of the tasks before it, inside of the `with` | One of them, called by hand |
+| I want to see what happens | `vg.Executor(local=True)` and `breakpoint()` in the function | `p name` prints, `n` goes on by a line, `c` goes on to the end |
 
-**Notebook.** [lesson-06.ipynb](lesson-06.ipynb) has the programs, their runs, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
+**Notebook.** [lesson-06.ipynb](lesson-06.ipynb) has the three broken programs and every step of the video. Before it, [Run a Command on Every File](../lesson-04). The installation is in [Run a Python Loop in Parallel](../lesson-01).
 
-## Start here when a task of yours failed
+## Lines for a program that hangs
 
-`my_tasks.py` in the [notebook](lesson-06.ipynb) keeps the good results and prints the names of the failed tasks. Put in your function, your files, and your next step in place of `sum`. `my_commands.py` is the same for shell commands.
-
-`run` raises the error of one task. These lines after it print the error of every failed task.
+Copy them into your program in the place of `ex.run(tasks)`, with `import time` at the top.
 
 ```python
-    for task in my_tasks:
-        if task.failed():
-            try:
-                task.result()
-            except vg.TaskError as error:
-                print(error)
+    ex.submit(tasks)
+    while not all(task.done() for task in tasks):
+        time.sleep(5)
+        print(ex.progress())
+        print([task for task in tasks if not task.done()][:10])
 ```
 
-New here? [Lesson 3](../lesson-03) has the installation and `vg.Function`, [lesson 5](../lesson-05) has `vg.Command`, `vg.File`, and `.file()`, and [lesson 2](../lesson-02) has `cache` and `store`.
+`waiting` in the output counts all tasks that are not done, also those that run. `.set(name=path.name)` gives the tasks the names that you see there.
 
-## What went wrong, and what you write
+## Why nothing moves
 
-| What went wrong | You write |
-|---|---|
-| A broken file, a wrong name, a mistake in the code | `my_tasks.py`, then repair the rest |
-| A server that is busy | `.set(retries=2)`, two more tries after the first |
-| A command that never answers | `.set(time_limit=60, retries=2)`, in seconds |
-| A Python function that never answers | `urlopen(url, timeout=60)` in the function, and `.set(retries=2)` on the task |
-| Only some errors are worth another try | `.set(retries=2, retry_on=OSError)` for a function. A failed command counts as `subprocess.CalledProcessError`, and a time limit as `TimeoutError`, which is an `OSError` too |
-| A server that needs a moment | `curl --retry 3 --retry-delay 5`, which waits between its tries. Vine Graph tries again at once |
-| You want to know why | `error.source`, `error.reason`, `error.exception`, and `error.exit_code` of the `vg.TaskError` |
-| You want to react while others run | `for task in ex.as_completed(ex.submit(tasks))`, which gives you failed tasks too |
-| A lost machine | Nothing. The task runs again on another worker |
-| A task that eats all memory of its worker | `.set(retries=2)`, because without it the task starts again and again |
-
-With `retries=2` a task also fails when it loses its worker for the third time. A time limit stops a command. A Python function runs until it returns, and with a worker its task then counts as failed.
-
-## The reasons of a failure
-
-| `error.reason` | What happened |
-|---|---|
-| `function` | The function raised an error, which is in `error.exception` |
-| `command` | The command ended with an error, or a file of `outputs` is missing. The number is in `error.exit_code` |
-| `timeout` | It ran longer than its `time_limit` |
-| `input` | An address could not be fetched, or a file went away before the task read it |
-| `submit` | It could not be sent, for example because its `vg.File` does not exist |
-| `resources` | With a worker, a command asked for memory with `.set(memory=...)` and was killed with status 137, as happens when the memory runs out |
-| `workers` | It has `retries`, and it lost its worker too often |
-| `signal` | With a worker, its function was killed, for example by a crash in a C library. With `local=True` such a crash ends the whole program |
-| `result` | It finished, and its result could not be loaded |
-| `expand` | The builder of a `vg.Expand` failed |
-| `retries` | More tries failed for reasons outside the task than `max-retries` allows |
-
-## Errors
-
-| You did | You see | Do this |
+| You see | The reason | What you do |
 |---|---|---|
-| You wrote all tiles again to repair one | No error, and all sixteen tasks run. A file counts as changed when its path, size, or time of change is new | Copy the one good file into the folder |
-| `cache=True` without `store=` | `ValueError` when the task is submitted, above some warnings | Name a folder, `vg.Executor(store="tables")` |
-| `store=` without `cache=True` | No error, and nothing is kept | `.set(cache=True)` on the tasks |
-| `task.file("objects.csv")` for the first time after the run | `ValueError: the file 'objects.csv' of Task(1, 00) was asked for after the task was submitted, so it was not kept`, at the line that makes the next task | `.set(outputs=["objects.csv"])` where you make the task |
-| `if not task.failed` | No error, and the list is empty. `sum` gives 0, and `max` says `ValueError: max() iterable argument is empty` | `if not task.failed()`, with the parentheses |
-| `.set(name="sample 3")` or `.set(name=2019)` | `ValueError: name must be 1 to 64 letters, digits, or _.+-` | `name=path.stem.replace(" ", "_")` or `name=str(year)` |
-| `download.py` without `server.py` | `curl: (7) Failed to connect`, `0 of 16 tables`, and an empty `catalog.csv` | Start `server.py` in a second terminal |
-| `ex.run(catalog_task)` with a broken tile | The first error, and the program ends while other tasks still wait | `ex.run(find_tasks)` first |
+| The same few tasks for minutes | Their function does not end | Call it by hand with this file, and press Control C after a few seconds |
+| `requests 16 cores; the largest connected Worker has 8` | The task asks for more than there is | Ask for less |
+| `completed` grows slowly | It works | Wait, or give each task less to do |
 
-## The same step in other systems
+`.set(time_limit=60)` stops a command after a minute. A Python function runs until it returns, so give each loop in it an end, and each download a timeout.
 
-- Slurm. `afterok` waits until all tasks of an array ended well, and `afterany` until they ended. https://slurm.schedmd.com/job_array.html
-- Snakemake. `--keep-going` goes on with independent jobs, and `--retries` starts a failed job again. https://snakemake.readthedocs.io/en/stable/executing/cli.html
-- Nextflow. `errorStrategy` with `ignore`, `finish`, or `retry`. https://docs.seqera.io/nextflow/reference/process/directives/error-strategy
-- Ray. The other tasks go on, and `ray.get()` raises the error of its task, so each one gets a `try`. https://docs.ray.io/en/latest/ray-core/fault_tolerance/tasks.html
-- Dask. `client.gather(futures, errors="skip")` and `retries=`. https://docs.dask.org/en/latest/futures.html
-- Parsl. Tasks that do not depend on the failed one go on, `future.exception()` says what went wrong, and `retries` stands in the configuration. https://parsl.readthedocs.io/en/latest/userguide/workflows/exceptions.html
+## Faults with a message
 
-## Credit
+| The last line | The reason | What you do |
+|---|---|---|
+| `FileNotFoundError: No such file or directory` | The task runs in a folder of its own | `vg.File(path)` around the path |
+| `ModuleNotFoundError: No module named 'model'`, a file of your own | The worker has not got it | `vg.Executor(library_files={"model.py": "model.py"})` |
+| `ValueError: max() iterable argument is empty`, and others from your own line | Often the input of the task | `task.result()` of the tasks before it |
+| A failure with `signal` | The function was killed, for example by a crash in a C library or without memory | Call it by hand with this file, and watch the memory |
 
-Picture NASA, ESA, and S. Beckwith (STScI) and the HUDF Team, https://esahubble.org/images/heic0611b/, CC BY 4.0. Weather data from the National Centers for Environmental Information of NOAA, Global Historical Climatology Network daily, public domain.
+## Faults without a message
+
+| What you see | The fault | The repair |
+|---|---|---|
+| All tasks have the same result | `vg.Function(lambda: work(path))` in a loop. The function looks `path` up when it runs, and by then the loop is over | `vg.Function(work, vg.File(path))` |
+| A list stays empty that the function should fill | The worker fills its own copy | Return the list |
+| All tasks have the same random numbers | The state of the random numbers came with the function | A seed for each task, as an argument |
+| An old result after new data | The function opens the file by itself | `vg.File(path)` as an argument |
+
+## From small to large
+
+1. The function by hand, with one file.
+2. Three files with `local=True`.
+3. Three files with `vg.Executor()`.
+4. All files.
+
+## Asking for help
+
+Send a small program that shows the problem, with three input files, and everything that it printed. Add the folder `vine-run-info/most-recent`, which is the log of the last run. It is a link, so pack it with `tar czhf log.tgz vine-run-info/most-recent`. The log has the names of your machines and folders in it, so think about who can read it.

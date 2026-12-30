@@ -1,95 +1,78 @@
-# Lesson 1. The big picture
+# Run a Python Loop in Parallel
 
-After this lesson you can say what a batch system does, what Vine Graph does, and what is left for you.
+After this video you can run your own function on your own files, on up to 8 cores of your computer, and the second time from the store.
 
-You can watch it with nothing installed. If you want to type along later, start the installation now, with the commands on the [page of lesson 3](../lesson-03/README.md#installation). Want to type first? "Your First Graph"
-needs only this lesson. The next one in order is [Why a Graph?](../lesson-02).
+```python
+import ndcctools.vine_graph as vg
 
-**Notebook.** [lesson-01.ipynb](lesson-01.ipynb) has the two programs of the video and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
-
-## The job file for HTCondor
-
-This is `count.sub`, started with `condor_submit count.sub`. Job 0 gets `list_0.txt`, job 1 gets `list_1.txt`, and so on. The lists, the script, and the pictures are
-on a file system that all machines share. On a pool without one, HTCondor has to send the files, with `transfer_input_files`.
-
-```
-executable   = count.sh
-arguments    = list_$(Process).txt
-output       = count_$(Process).txt
-request_cpus = 8
-queue 10
+tasks = [vg.Function(count, vg.File(path)).set(cache=True) for path in paths]
+with vg.Executor(store="results") as ex:
+    ex.run(tasks)
+    for path, task in zip(paths, tasks):
+        print(path.name, task.result())
 ```
 
-The [notebook](lesson-01.ipynb) has `count.sh`, which counts eight pictures at a time and prints the sum.
+The loop took 34 seconds, the first start with Vine Graph 6.2 seconds, and the second start 0.6 seconds, each run once on the same machine with 8 cores.
 
-### The same with Slurm
+**Notebook.** [lesson-01.ipynb](lesson-01.ipynb) has every program of the video with its output. Next, [One Broken File out of 800](../lesson-02).
 
-This is `count.slurm`, started with `sbatch --array=0-9 count.slurm`. It uses the same `count.sh`.
+## Installation
+
+You need Linux and conda.
 
 ```sh
-#!/bin/bash
-#SBATCH --cpus-per-task=8
-#SBATCH --time=16:00:00
-#SBATCH --output=count_%a.txt
-sh count.sh list_$SLURM_ARRAY_TASK_ID.txt
+git clone https://github.com/jinzhou5042x/vinegraph-tutorial.git
+cd vinegraph-tutorial
+bash install.sh
+conda activate vinegraph
+jupyter lab lesson-01/lesson-01.ipynb
 ```
 
-The lesson "On a Cluster" has the same job for SGE.
+`install.sh` takes about two minutes, or four when it builds Vine Graph from its source. The packages of your own functions go into the same environment, for example with `pip install astropy` after `conda activate vinegraph`.
 
-## The factory on your cluster
+`No module named 'ndcctools'` or `jupyter: command not found` means that the terminal has no environment yet. Type `conda activate vinegraph`, and start again.
 
-```sh
-vine_factory -T condor -M galaxies-ana --cores 8 --memory 8000 --disk 16000 --min-workers 0 --max-workers 10
-```
+## Your own loop
 
-- `-T` names the batch system. `slurm` and, for SGE, `uge` work too, and `vine_factory --help` has the whole list.
-- `-B` hands over options of your site, for example the account or the partition. `-B "--account=abc --partition=short"` is one for Slurm.
-- Memory and disk are in megabytes. Without them a batch system may give each worker very little.
-- With `--min-workers 0` no worker stays when your program has ended. Stop the factory with control C.
-- Choose a name of your own. Names, addresses, login names, and directories of all programs are on a public list at http://catalog.cse.nd.edu:9097.
-- `port=(9000, 9100)` is what the firewall of our cluster lets in. Ask your site for its range.
-- The program and the factory have to run until the last picture is counted. Start them inside `tmux`, on a machine where long programs are allowed.
+Copy [my_loop.py](../templates/my_loop.py) into your folder. It has two places for you.
 
-## What your site will ask
+1. The line with `paths` gets your folder, for example `Path("samples").glob("*.csv")`. With `[:3]` at its end it takes three files.
+2. The function `work` gets the path of one file and returns a value. A list or a tuple fills several columns of the table. An array or a table of pandas is a result too, and then you write your own lines at the end of the program, because `my_table.csv` has one row for each file.
 
-| Question | Answer |
+Run it with three files first. Then take `[:3]` out and run it again. The results are in `my_table.csv`, and what was computed once stays in the folder `my_results`.
+
+## What each call does
+
+| You write | What it does |
 |---|---|
-| What opens a port? | Your program, on the machine where it runs. One port takes the workers, and a second one copies results. The workers open these connections, and they also send files to one another. Take a range that only the cluster can reach. |
-| Who can connect? | Every worker that reaches the port. It gets your functions and your data, and your program loads what it sends back. The Executor has no password today. `ssl=True` encrypts the messages, and results above 64 KiB travel as plain http. Ask your site first when the data is private. |
-| What is public? | With `name=`, the name, the address, your login name, and the directory of your program. `vine_factory -T slurm HOST PORT` finds a program without a name, and the factory still puts your login name on the list. |
-| Where may it run? | On a machine where your site allows programs that run all night, or in a small job of its own. It has to live as long as the run. |
-| What about the time limit of Slurm? | The factory sets none, so give one with `-B`, as below. When a job reaches it, its unfinished tasks run on other workers and the factory hands in a new job. A task has to be much shorter than the limit. |
-| What do the admins see? | At most `--max-workers` jobs. In Slurm they are called `makeflow0`, `makeflow1`, and so on. Hundreds of tasks are one line in `sacct`. |
-| How do I stop everything? | Control C in your program, then control C in the factory, which cancels its jobs. A worker without work leaves after five minutes. `squeue --me` shows what is left. |
-| Who maintains it? | The Cooperative Computing Lab at the University of Notre Dame, under the GPL, version 2. Questions go to https://github.com/cooperative-computing-lab/cctools/issues. Vine Graph is in development and is installed from source, see lesson 3. |
+| `vg.Function(count, vg.File(path))` | Makes a task, which is a call that runs later. The function comes first, then its arguments |
+| `vg.File(path)` | Takes the file to the task. The function gets a path that it can open |
+| `vg.Executor()` | Starts one worker on this computer, with one core for each core that you have, at most 8. It ends with the `with` |
+| `ex.run(tasks)` | Runs them and waits for all |
+| `task.result()` | What the function returned |
+| `.set(cache=True)` and `store="results"` | Keep the results in the folder `results`, for the next start. You need both |
 
-Start the factory in a directory that all machines share, because it keeps the worker and its status files there.
+## Mistakes
 
-```sh
-vine_factory -T slurm -M galaxies-ana --cores 8 --memory 8000 --disk 16000 --min-workers 0 --max-workers 10 -B "--time=04:00:00 --partition=NAME"
-```
-
-## Other tools for work with one step
-
-A thousand short jobs, GNU parallel inside a job (https://docs.nersc.gov/jobs/workflow/gnuparallel/), and HyperQueue (https://it4innovations.github.io/hyperqueue/stable/) do this night well too. Vine Graph pays off
-when a second step reads the results of the first, or when you change a function and run again.
-
-## Numbers in the video
-
-35.5 seconds is the program with `local=True`, and 6.2 seconds is the same program with one worker that has 8 cores, both on the same machine. The archive is computed
-with one core for each picture, so 100,000 pictures take 41 days on one core, 5 days on eight, and 12 hours on eighty. The night with ten jobs, the night with ten workers, and the lost worker are drawn as examples.
+| You wrote | You see | Write this |
+|---|---|---|
+| `vg.Function(count, path)` | `FileNotFoundError: [Errno 2] No such file or directory: 'tiles/00.npy'`, and the file is there | `vg.Function(count, vg.File(path))`, because a task runs in a folder of its own |
+| `vg.Function(count(path))` | `TypeError: a Function takes a function and its arguments, such as vg.Function(train, data_task, lr=0.1)` | `vg.Function(count, vg.File(path))`, with a comma |
+| `task.result()` after the `with` | `RuntimeError: The Executor that ran Task(1, count) is closed, so its result is gone.` | Indent the line, so that it belongs to the `with` |
+| `ex.run(tasks).result()` with a list | `AttributeError: 'list' object has no attribute 'result'` | `[task.result() for task in tasks]` after `ex.run(tasks)` |
+| `path.stem` in the function | `AttributeError: 'str' object has no attribute 'stem'` | `path = Path(path)` in the first line of the function, because it gets the path as a text. The name of the file is the same |
+| `results.append(x)` in the function | The list stays empty | `return x` in the function, and `task.result()` after the run |
+| `savefig("plot.png")` in the function | No error, and no picture in your folder | `plot_file = task.file("plot.png")` before the run, and `plot_file.save("plot.png")` after it, inside the `with` |
+| `from model import simulate`, a file of your own | `ModuleNotFoundError: No module named 'model'` | `vg.Executor(library_files={"model.py": "model.py"})` |
+| `store="results"` without `cache=True` | No error, and every start computes everything | `.set(cache=True)` on the tasks |
 
 ## Questions
 
-- **Do I need a server or the rights of an administrator?** You need neither. The manager is part of your program and ends with it.
-- **Does Vine Graph take the place of Slurm or HTCondor?** They work together. The batch system gives you machines, and Vine Graph uses them.
-- **Do my machines need a shared file system?** `vg.File` sends a file along with the task that reads it.
-- **What happens when my program itself stops?** Lesson 4 shows `resume`, which goes on from the finished tasks.
-
-## Read more
-
-- HTCondor, https://htcondor.readthedocs.io/en/latest/users-manual/
-- Slurm job arrays, https://slurm.schedmd.com/job_array.html
-- Pilot jobs, "A Comprehensive Perspective on Pilot-Job Systems", ACM Computing Surveys 2018
-
-Picture NASA, ESA, and S. Beckwith (STScI) and the HUDF Team, https://esahubble.org/images/heic0611b/, CC BY 4.0.
+- **The bar shows another number than the voice.** While `run()` waits, a bar counts the tasks that are not done when the waiting begins. A result from the store may already be there by then. The line with `hits` and `stored` has the right numbers.
+- **Can I use a Mac or Windows?** The commands are for Linux. On Windows, install WSL, which gives you a Linux terminal, and type the same commands there. On a Mac, use a virtual machine with Linux, or log in to a Linux machine. We tested them on Linux only.
+- **When does a task run again?** When the function, one of its arguments, or the file has changed. A file counts as changed when its path, its size, or its time of change is new. The video [Change One Line, Run One Task](../lesson-03) is about this.
+- **How do I throw the results away?** Delete the folder `results`.
+- **My files are very large.** `vg.File` copies each one into the folder of the worker. With `vg.Function(count, str(path.resolve()))` the function reads the file where it is. Then the store sees only the text of the path, and it misses a file that has changed.
+- **Where is the text that my function prints?** It stays with the worker. Return what you want to see.
+- **I need more than 8 cores.** Then you start the workers yourself, on this computer or on many. The video "Many Machines" is about this.
+- **How long should one task take?** A second or more. For calls of a few milliseconds, give each task a list of files.

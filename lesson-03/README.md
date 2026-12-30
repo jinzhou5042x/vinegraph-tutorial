@@ -1,110 +1,51 @@
-# Lesson 3. Your first graph
+# Change One Line, Run One Task
 
-After this lesson you can turn a loop into a graph and run it on all cores of your machine.
-
-Before it comes [Why a Graph?](../lesson-02), and after it [Vine Graph as a One Stop Solution](../lesson-04). You can start with this lesson too.
-
-**Notebook.** [lesson-03.ipynb](lesson-03.ipynb) has the loop, the graph, their runs, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
-
-## Installation
-
-You need Linux and conda. The script builds with four cores, and `bash install.sh 16` uses sixteen.
-
-```sh
-git clone https://github.com/jinzhou5042x/vinegraph-tutorial.git
-cd vinegraph-tutorial
-bash install.sh
-conda activate vinegraph
-```
-
-The packages of your own functions go into the same environment, with `pip install` after the last line. The [first page](../README.md) says what each file of the
-installation does.
-
-Two checks. The first one has to end with `Everything is there.` The second line opens the notebook of this lesson in your browser. Run its first cells, and the program there has to print `5015 objects`.
-
-```sh
-bash check.sh
-jupyter lab lesson-03/lesson-03.ipynb
-```
-
-`jupyter: command not found` or `No module named 'numpy'` means that the terminal has no environment yet. Type `conda activate vinegraph`, and start Jupyter again. When the missing module is a file of your own, the table of mistakes below has the line.
-
-## The worker
-
-With `local=True` a program needs no worker, runs one task at a time, and takes about 35 seconds for our picture. With `port=9123` it waits for a worker. The notebook starts one in the background, and in the video it runs in a second terminal, in the same environment.
-
-```sh
-conda activate vinegraph
-vine_worker localhost 9123 --cores 8
-```
-
-The worker stays when the program is done and waits for the next one. Until then it prints `couldn't connect to 127.0.0.1:9123: Connection refused` again and again, which only says that no program listens right now. It leaves after fifteen minutes without work, and Control C stops it at once. When port 9123 is taken on your machine, choose another number between 1024 and 65535 for both.
-
-The 16 counts took 35.5 seconds one after another, and 6.2 seconds on one worker with 8 cores, each measured once on the same machine.
-
-## All sixteen counts
-
-With a worker, `count_tasks[0].result()` after the run takes 2.9 seconds. The sum had read the count, nothing else needed it, so Vine Graph deleted it and
-computes it again. With `local=True` the count is still there. When you want every count, ask for the list in the graph. These lines take the place of
-the lines from 20 on.
+After this video you can say before a run which tasks a change brings back.
 
 ```python
-total_task = vg.Function(sum, count_tasks)
-list_task = vg.Function(list, count_tasks)
-
-with vg.Executor(port=9123) as ex:
-    ex.run([total_task, list_task])
-    print(total_task.result(), "objects")
-    print(list_task.result())
+tables = [vg.Function(find, vg.File(path)).set(cache=True) for path in paths]
+line = vg.Function(report, tables).set(cache=True)
+with vg.Executor(store="results") as ex:
+    print(ex.run(line).result())
 ```
 
-## Mistakes
+A task can be an argument of another task. `report` waits for all the tables, and it runs again when one of them has changed.
 
-| You wrote | You see | Write this |
+**Notebook.** [lesson-03.ipynb](lesson-03.ipynb) has the program and every change of the video. Before it, [One Broken File out of 800](../lesson-02). Next, [Run a Command on Every File](../lesson-04). The installation is in [Run a Python Loop in Parallel](../lesson-01).
+
+## What makes a task run again
+
+| Change | It runs again |
+|---|---|
+| A line of its function, or of a function or a number that it uses | Yes |
+| The text under the `def` | Yes |
+| An argument | Yes |
+| The path, the size, or the time of a `vg.File` | Yes |
+| A result that it reads comes from a task that ran again | Yes |
+| Any line in a module of your own that the function imports, also a comment | Yes |
+| Another version of Python, or of an installed package that it imports | Yes |
+| A comment or an empty line in the main program | No |
+| Other tasks in the main program, or its name | No |
+| The number of cores or workers | No |
+| Back to a setting that you had before | No, its results are still in the store |
+| A file that the function opens by itself, without `vg.File` | **No, and nobody tells you** |
+| New data on a website or in a database | **No, and nobody tells you** |
+
+For the last two rows, give the file as `vg.File(path)`, and leave `cache=True` away from a task that asks a website.
+
+## Good to know
+
+- `cp` gives a copy a new time, and everything runs again. `cp -p` and `rsync -t` keep the time.
+- A folder that you move has other paths, so its tasks run again.
+- A task is kept only when each task that it reads has `cache=True` too.
+- For random numbers, give the seed as an argument, `vg.Function(simulate, seed)`. Each seed has its own result then.
+- The folder of the store grows with each setting that you try. Delete it when you want to start over, while no program uses it.
+
+## Errors and surprises
+
+| You see | What happened | You do this |
 |---|---|---|
-| `vg.Function(count_objects(tile))` | `TypeError: a Function takes a function and its arguments, such as vg.Function(train, data_task, lr=0.1)` | `vg.Function(count_objects, tile)` |
-| `total_task.result()` before `ex.run()` | `RuntimeError: Task(...) has not been submitted; give it to Executor.submit() or Executor.run()` | Ask for the result after `ex.run()` |
-| `print(total_task.result())` after the `with` | `RuntimeError: The Executor that ran Task(17, sum) is closed, so its result is gone.` | Indent the line, so that it belongs to the `with` |
-| `print(total_task)` | `Task(17, sum)` | `print(total_task.result())` |
-| `vg.Function(sum(count_tasks))` | `TypeError: unsupported operand type(s) for +: 'int' and 'Function'` | `vg.Function(sum, count_tasks)` |
-| `farthest(throw_tasks)` in the exercise | `TypeError: '>' not supported between instances of 'Function' and 'Function'` | `vg.Function(farthest, throw_tasks)`, and then `ex.run()` |
-| `from model import simulate` for a function in your own `model.py`, and `port=9123` | `ModuleNotFoundError: No module named 'model'` | `vg.Executor(port=9123, library_files={"model.py": "model.py"})` |
-| `vg.Function(sorted, tasks)` to find the best parameters | The results without their parameters | `vg.Function(ten_best, params, tasks)`, with `sorted(zip(results, params))[:10]` in your function `ten_best` |
-| No import | `NameError: name 'vg' is not defined` | `import ndcctools.vine_graph as vg` in line 5 |
-| `port=9123` and no worker, or two different numbers | The bar stays at 0/17, and a worker with another number prints `couldn't connect` | Start `vine_worker` in a second terminal, in the same environment and with the same number |
-| `vg.Function(count, "data/a.csv")` | `FileNotFoundError: [Errno 2] No such file or directory: 'data/a.csv'`, and the file is there | `vg.Function(count, vg.File("data/a.csv"))`, because a task runs in a directory of its own |
-| `savefig("plot.png")` or `open("plot.png", "w")` in the function | No error, and no file in your folder | `plot_file = plot_task.file("plot.png")` before the run, and `plot_file.save("plot.png")` after it, inside the `with` |
-| `results.append(x)` in the function | With a worker the list stays empty | `return x` in the function, and `[task.result() for task in tasks]` after the run |
-| `ex.run(tasks).result()` with a list | `AttributeError: 'list' object has no attribute 'result'` | `[task.result() for task in tasks]` after `ex.run(tasks)` |
-| `port=9123`, and another program uses it | `RuntimeError: could not create a Manager on a port from 9123 to 9123` | Another number in the program and for `vine_worker` |
-| A program or a worker in a new terminal | `ModuleNotFoundError: No module named 'ndcctools'`, or `vine_worker: command not found` | `conda activate vinegraph` |
-| `total_task + 1` | `TypeError: unsupported operand type(s) for +: 'Function' and 'int'` | Add in a function, and make a task from it |
-
-Lines with `was never submitted` can follow the error. They name tasks that did not run, and the message of the table is above them.
-
-## Questions
-
-- **Can I use a Mac or Windows?** The commands above are for Linux, because the build needs the Linux compiler. Three ways lead to a Linux. Log in to a Linux machine, for example the login node of your cluster. On Windows, install WSL, which gives you a Linux terminal, and type the same commands there. On a Mac, use a virtual machine with Linux. We tested the commands on Linux only.
-- **Does it work in a notebook?** Yes, and the notebook of this lesson has the graph in its cells, too. Make the executor in one cell with `ex = vg.Executor(port=9123)`, use it in later cells, and call `ex.close()` in the last one. With `local=True` in place of the port you need no worker.
-- **Where is the text that my function prints?** With `local=True` it is in your terminal. With a worker, return what you want to see.
-- **How many cores do I give the worker?** `nproc` prints how many your machine has.
-
-## What the count means
-
-ESA speaks of nearly 10,000 galaxies in this picture. The function counts groups of bright pixels in a smaller copy with 2,048 by 2,048 pixels. So it misses
-the faintest galaxies, takes a few stars for galaxies, and counts an object twice when a border between two tiles cuts it. Counted in one piece, the picture
-gives 4944 objects, and 99 of them lie on such a border.
-
-## A list of tasks in four systems
-
-Four tasks gave 0, 10, 20, and 30, and one more task got the list. Each system ran with its default settings, and the programs are in [other-systems/lesson-04/checks](../other-systems/lesson-04/checks).
-
-- Dask takes a list. https://docs.dask.org/en/stable/delayed.html
-- Ray gives a task the values of arguments at the top level, and a reference inside a list stays a reference. https://docs.ray.io/en/latest/ray-core/objects.html
-- Parsl waits for the futures in `inputs`. https://parsl.readthedocs.io/en/stable/userguide/apps/python.html
-- Parsl can also look into lists with its `DEEP_DEPENDENCY_RESOLVER`. https://parsl.readthedocs.io/en/stable/userguide/advanced/plugins.html
-
-## Credit
-
-Picture NASA, ESA, and S. Beckwith (STScI) and the HUDF Team, https://esahubble.org/images/heic0611b/, CC BY 4.0. The credit stays visible in the video and in
-its description.
+| Nothing, and the answer is old | The function opens a file by its name, and the file has changed | Give it to the task with `vg.File(path)` |
+| Everything runs again after a comment | The comment is in a module of your own, and a module counts as a whole file | Keep functions that change often in a module of their own |
+| `it reads Task(..), whose function is not cache=True` | The task reads one that is not kept | `.set(cache=True)` on that one as well |
+| `0 hits, 0 stored` | There is a store, and no task has `cache=True` | Mark the tasks |

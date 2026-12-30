@@ -1,5 +1,0 @@
-# The other systems of the comparisons. They go into an environment of their own.
-dask[array,distributed]==2026.11.0
-ray==2.61.0
-parsl==2026.12.14
-snakemake==9.27.2

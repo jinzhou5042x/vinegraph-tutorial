@@ -1,109 +1,51 @@
-# Lesson 11. On a cluster
+# When a Worker Disappears
 
-After this lesson you can start workers through Slurm, HTCondor, or SGE, see them connect, and find out why one does not come.
+After this video you can say which tasks run again when a machine is gone. You write nothing for it.
 
-Before it, [What a Task Needs](../lesson-10). Next, [Compute It Once](../lesson-12). Vine Graph itself is installed in [Your First Graph](../lesson-03).
-
-**Notebook.** [lesson-11.ipynb](lesson-11.ipynb) has the programs, their runs, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
-
-## The command for your cluster
-
-Take a name of your own in the place of `galaxies-ana`, in the program and behind `-M`. The list of names is public, and workers go to any program with the name that they look for. Start the factory in a folder that all machines of the cluster see, with your environment active, and inside `tmux`. `tmux attach` finds it again on the same login machine.
-
-**Slurm**
+**Notebook.** [lesson-11.ipynb](lesson-11.ipynb) kills a worker in the middle of a run. Before it, [The Time Limit Is Up](../lesson-10). The installation is in [Run a Python Loop in Parallel](../lesson-01).
 
 ```sh
-vine_factory -T slurm -M galaxies-ana \
-    --cores 4 --memory 8000 --disk 16000 \
-    --min-workers 0 --max-workers 10 \
-    --batch-options="--time=02:00:00 --partition=NAME"
+python3 how_sure.py                                          # in one terminal
+vine_worker localhost 9000 --cores 4                         # in the second one
+timeout -s KILL 7 vine_worker localhost 9000 --cores 4       # in the third one, killed after 7 seconds
 ```
 
-**SGE.** The name of the system is `uge`. The factory asks for the cores with `-pe smp 4`, and `qconf -spl` lists the names of your site. When `smp` is missing there, ask your site. On many sites `h_vmem` counts for each core, so four cores with `--memory 8000` ask for 32 GB there. Then write a quarter of the memory of the job in your line, and tell the worker the whole number with `--extra-options="--memory 8000"`. Ask your site which way it counts.
+## What runs again
 
-```sh
-vine_factory -T uge -M galaxies-ana \
-    --cores 4 --memory 8000 --disk 16000 \
-    --min-workers 0 --max-workers 10 \
-    --batch-options="-l h_rt=02:00:00"
-```
-
-**HTCondor.** Without `--memory` and `--disk` a worker gets very little of both. HTCondor sends `vine_worker` along, so the folder needs no shared disk. The factory refuses a folder in `/afs`.
-
-```sh
-vine_factory -T condor -M galaxies-ana \
-    --cores 4 --memory 8000 --disk 16000 \
-    --min-workers 0 --max-workers 10
-```
-
-**HTCondor without a shared disk** gets the environment in one file. Slurm and SGE send no files, so with them the environment has to be in a shared folder. It has a few hundred megabytes, and each worker unpacks it once.
-
-```sh
-poncho_package_create "$CONDA_PREFIX" env.tar.gz
-vine_factory --poncho-env env.tar.gz -T condor ...
-```
-
-We ran these commands against a stand-in that writes down what each batch system is asked for. Your site can have rules of its own.
-
-## The options
-
-| You want | You write |
+| On the lost worker | What happens |
 |---|---|
-| More workers | `--max-workers 100`. Each factory counts all workers of the program, also those of another factory |
-| More than five jobs in the queue at a time | `--workers-per-cycle 20` |
-| No jobs while your program has nothing to do | `--min-workers 0`. The default is 5 |
-| Fewer workers for the same tasks | `--tasks-per-worker 8`. Without it the factory asks for one worker for each waiting task |
-| Workers with GPUs | `--gpus 1`, and what your site asks for in `--batch-options` |
-| Workers that wait longer for the next task | `--timeout 900`. The default is 300 seconds, and then the job ends |
-| Another option of your batch system | `--batch-options="..."`. The text goes to `sbatch` or `qsub`, or into the submit file of HTCondor, as it is |
-| Workers without a name and a list | `vine_factory -T slurm login.example.edu 9000 ...`, with the machine and the port of your program |
+| A task that was running | It starts again on another worker |
+| A result with a copy | It's read from the copy |
+| A result without a copy that a task still needs | Its task runs again. When the inputs of that task are gone too, their tasks run first |
+| A result that nobody needs any more | Nothing. When your program asks for it later, its task runs again |
+| A folder that a command wrote | It has no copy, so it's made again when a task needs it |
 
-- **Disk.** Slurm and SGE are not asked for the `--disk` of a worker. Take a number that their machines have free.
-- **Stop the factory** with control C. It cancels its jobs, and the tasks that ran on them run again on other workers. You can start it again with other numbers while your program runs.
-- **After the program** the workers leave when they have had no work for 300 seconds, and the factory waits for the next program with this name. Stop it when you are done for the day.
-- **The disk of the program.** The copies of results are in `vine-run-info` in the folder of the program, up to 1,536 GB. When your quota is smaller, write `vg.Executor(..., params={"vault-disk-limit": 100})` for 100 GB.
-- **The login machine.** Some sites end long programs there. Then run your program inside a small job of its own, with one core and a long time limit, and start the factory from there if your site allows jobs that submit jobs.
+**When is there a copy?** A result of at most 64 KB goes to your program at once. A larger one is copied when the tasks that read it are done, and otherwise after about ten seconds. When large results come faster than they can be copied, Vine Graph copies only some rounds of the graph and prints a notice.
 
-## What others can see
+## How a loss costs less
 
-A program with a name is on a public list, and everybody can read it, with the name, the address and the port, your login name, and the folder of the program. Any worker that reaches the port gets tasks. Results travel as plain http. So take ports that only the machines of your cluster can reach, and ask your site about them.
+| It's gone | What helps |
+|---|---|
+| A long task | Tasks of minutes. A task of hours that was cut off starts from its beginning |
+| A worker | `vine_factory`, so that a new one comes |
+| All workers | Your program waits, and goes on with the next one |
+| One worker after the other | One task probably takes all the memory. Give it `memory=`, as in [Memory, Cores, and GPUs](../lesson-09) |
+| Many results that waited for their readers | `vg.Executor(params={"task-priority-mode": "depth-first"})`, so each result is used sooner |
+| Your own program | `resume=`, as in [The Time Limit Is Up](../lesson-10) |
 
-Without a name, `vg.Executor(port=(9000, 9100))` is on no list, and the factory gets the machine and the port as in the last row of the table above.
+**A machine without power sends no message.** Your program asks each worker every 120 seconds whether it's still there, and waits up to 900 seconds for the answer. `vg.Executor(params={"keepalive-interval": 10, "keepalive-timeout": 30})` finds out in half a minute. With such short times a worker that answers slowly is thrown out with its results.
 
-## No worker comes
+## A long graph in three systems
 
-Go through the four places in this order. The first no is the place with the problem.
+Sixty rounds with eight tasks each, and each task reads three results of the round before, 0.5 MB each. Two workers with two cores, and one of them was killed. The table counts the tasks that ran again, of 480. Each number is one run on 2026-12-29.
 
-| Place | Ask | You type | When the answer is no |
-|---|---|---|---|
-| 1. The list | Is my program on it? | `vine_status` | The program has no `name=`, or it has ended, or its machine cannot reach the internet |
-| 2. The factory | Does its table show my program, and is `needed` more than zero? | Look at its terminal. It prints a table once a minute | The name after `-M` differs from the one in the program. After a start the number of tasks can be a minute old |
-| 3. The batch system | Are my jobs in the queue, or running? | `squeue -u $USER`, `condor_q`, or `qstat`. The jobs are called `makeflow0` and so on | Read the terminal of the factory for a message of `sbatch`. Without one the job ended at once. Is the folder of the factory on a shared disk? |
-| 4. The worker | Does it connect? | Get a machine by hand, for example with `srun -c 4 --mem=8G --pty bash`, `qlogin`, or `condor_submit -i`, go to the folder of the factory, and type `vine_worker -M galaxies-ana --cores 4 --memory 8000` | Its message says why, for example a port that the machine cannot reach |
+| Lost in round | 20 | 26 | 32 | 38 | 45 |
+|---|---|---|---|---|---|
+| Vine Graph | 2 | 3 | 3 | 2 | 2 |
+| Parsl 2026.12.14, `retries=2` | 2 | 1 | 2 | 2 | 2 |
+| Dask 2026.11.0 | 151 | 206 | 250 | 298 | 2 |
+| Dask with `replicate(..., 2)` every ten rounds | 64 | 40 | 2 | 59 | 30 |
 
-**When the machines have no internet,** the workers cannot read the list. Then leave the name out and give the factory the login machine and the port of your program, `vine_factory -T slurm login.example.edu 9000 ...`.
-
-A program that has ended stays on the list for a few minutes.
-
-## Errors
-
-| You see | What happened | You do this |
-|---|---|---|
-| Nothing. The table of the factory is empty, and it says `needed: 0` | Nobody on the list has the name after `-M` | Compare it with `name=` in the program |
-| Nothing. The factory says `waiting connection: 1` for minutes, and the queue is empty | The job ended at once. With Slurm and SGE a factory in `/tmp` does this, and the output of the job, `./vine_worker: No such file or directory`, is thrown away | Start the factory in a shared folder |
-| `sbatch: error: ...` and `job submission failed` in the terminal of the factory | Slurm refused the job, often because the partition or the account is missing | Copy both from a job script that works for you into `--batch-options` |
-| `vine_status` shows workers and waiting tasks, and nothing runs | The tasks are larger than the workers | Read the line below |
-| `Task(1, spread) requests 1200 MB of memory; the largest connected Worker has 1000; it waits for a larger Worker` | The same, and your program says it after ten seconds | A larger `--memory` for the factory |
-| `unknown batch queue type: sge` | The name is `uge` | `-T uge` |
-| `couldn't connect to ...: Connection refused` | The worker reached the machine, and no program listens there any more | Start the program again |
-| `Did not find the manager address '127.0.0.1' in the list of interfaces` | The worker tries the next address. We saw it in runs that went well | Nothing, when the next line says `connected to manager` |
-| `environment does not match the Manager's` | The worker has another environment than the program | Activate the same one before you start the factory, or pack it again |
-| `Disk quota exceeded` | The copies of results fill your folder | `params={"vault-disk-limit": 100}`, or start the program in the scratch folder of the cluster |
-
-## Sources
-
-- Slurm, [arrays of jobs](https://slurm.schedmd.com/job_array.html), [sbatch](https://slurm.schedmd.com/sbatch.html), and [how a small job gets into a gap](https://slurm.schedmd.com/sched_config.html)
-- Dask, [Dask-Jobqueue](https://jobqueue.dask.org/en/latest/index.html), also for SGE and HTCondor, and [its workers at the time limit](https://jobqueue.dask.org/en/latest/clusters-advanced-tips-and-tricks.html)
-- Parsl, [SlurmProvider](https://parsl.readthedocs.io/en/stable/stubs/parsl.providers.SlurmProvider.html), and there are providers for HTCondor and SGE too
-- Ray, [Deploying on Slurm](https://docs.ray.io/en/latest/cluster/vms/user-guides/community/slurm.html)
-- Snakemake, [the plugin for Slurm](https://snakemake.github.io/snakemake-plugin-catalog/plugins/executor/slurm.html), which can also submit arrays
+- [Dask](https://distributed.dask.org/en/latest/resilience.html) makes lost results again. It had deleted the rounds that nobody needed any more, so it went back to the first one. [`replicate`](https://distributed.dask.org/en/latest/api.html#distributed.Client.replicate) needs the Active Memory Manager switched off, because that one deletes second copies.
+- [Parsl](https://parsl.readthedocs.io/en/latest/userguide/workflows/exceptions.html) brings every result into the memory of the program, which grew by 292 MB here. Vine Graph had at most 9 MB of copies at a time.
+- [Snakemake](https://snakemake.readthedocs.io/en/stable/) and [Nextflow](https://docs.seqera.io/nextflow/) write every result to the shared disk, so a lost machine takes no finished result with it.

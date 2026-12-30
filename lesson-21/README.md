@@ -1,81 +1,71 @@
-# Lesson 21. The whole program
+# Share It with Your Group
 
-After this lesson you can plan a graph on paper and write it.
+After this video you can give somebody a folder that runs with one command and starts from the results that are there.
 
-Before it, [Share Your Graph](../lesson-20). This is the last lesson. Vine Graph itself is installed in [Your First Graph](../lesson-03).
+```python
+def clean(path): ...                        # 1. the work, which runs in the tasks
 
-**Notebook.** [lesson-21.ipynb](lesson-21.ipynb) has the program, a run with a lost worker, the start of your project, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
+def count_all(folder, limit=8, cache=False):  # 2. the graph, which another program can import
+    ...
+    return vg.Function(sum, tasks)
 
-## The plan
-
-Start at the end, and ask at each circle what it needs.
-
+if __name__ == "__main__":                  # 3. the command line, for a person
+    ...
+    with vg.Executor(port=args.port, store=args.store) as ex:
+        print(ex.run(count_all(args.tiles, args.limit, bool(args.store))).result())
 ```
-bars.png <- draw <- average <- hot_days, one for each station <- its file <- curl <- nearby <- stations.txt and the town
+
+**Notebook.** [lesson-21.ipynb](lesson-21.ipynb) has the whole program, the check, the shared results, and an exercise. Before it, [Data and Disk](../lesson-20). The installation is in [Run a Python Loop in Parallel](../lesson-01).
+
+## The folder that you send
+
+| File | What is in it |
+|---|---|
+| `galaxies.py` | The functions, one function that makes the graph, and the command line |
+| `check.py`, `small/` | A run with two small files, and the answer that you know |
+| `README.md` | Five short answers, as below |
+
+```text
+# Galaxies in a folder of tiles
+galaxies.py counts the galaxies in each tile and adds them up.
+
+## What you need
+Linux, and an environment with Vine Graph, numpy, and scipy.
+
+## Try it
+    python3 check.py                       # OK, after a few seconds
+
+## Run it with your tiles
+    python3 galaxies.py tiles              # 5015 galaxies, for our sixteen tiles
+    python3 galaxies.py --help             # a limit, workers, a folder for results
+
+## Start from our results
+    python3 galaxies.py /shared/tiles --store /shared/results
 ```
 
-| Part | Reads | Gives | Times | Note |
-|---|---|---|---|---|
-| `nearby` | the list and the town | names of stations | 1 | |
-| `curl` | an address | a file | one for each station | may fail, so `retries` and `time_limit`. Worth keeping, so `cache=True` |
-| `hot_days` | a file | the hot days of each year | one for each station | worth keeping |
-| `average` | all tables | the mean of each year | 1 | |
-| `draw` | the means | `bars.png` | 1 | |
+A path, a port, a name of a machine, and a number that others may want to change become arguments. Send the function that makes the tasks. A task itself can't be saved in a file, and `pickle` says `Task(...) cannot be serialized`.
 
-Cut where the work is the same for each file, and cut between two steps when one of them is worth keeping without the other.
+## One folder of results for several people
 
-## Your town
+| Has to be the same | May differ |
+|---|---|
+| The code of the function, and of the functions that it calls | The folder and the name of the program |
+| Its arguments | The person who runs it |
+| Path, size, and time of each input file | One computer or a cluster |
+| The environment, with Python and the packages that the functions import | The options that a task doesn't see, such as the port |
 
-Each run writes `bars.png`. The numbers of your own town are in every map program, north and east are positive, south and west are negative. `ValueError: 1 old stations near here, need 3` means that the list has too few stations around the place with data from 1925 until now. NOAA adds to its files, and this year has no bar before it has 330 days. The folder `results` keeps the files as they were on the day of the first run. For the files of today, give a new folder, for example `--store results_2027`.
+- **The files stay in one place.** A copy of the tiles has another path, so everything runs again. Send the path of the folder.
+- **One environment.** A package such as numpy counts with its path and time. So make one environment on the shared disk, and let everybody activate it.
+- **Permissions.** Make an empty folder once with `mkdir -p results && chgrp GROUP results && chmod 2770 results`. Then each person types `umask 002` before a run, because the folders inside of the store take their permissions from it.
+- **Trust.** Loading a result can run code, because it's Python's `pickle`. Share the folder with people whose programs you would run, too.
+- **A program that imports your file.** Functions of a module count with the path of the module. So `more.py` doesn't find what `python3 galaxies.py` has stored. It computes once, and finds its own results from then on.
 
-**Towns that work.** The list has three or more old stations around most towns in the United States, for example Atlanta, Boston, Chicago, Dallas, New York, Phoenix, and Seattle, and around some in Europe, for example Berlin, Munich, Stockholm, and Zurich. Most places in other parts of the world have fewer, and so do Vienna, Prague, and Madrid. A later year in `nearby` finds more. With 1950 in place of 1925, Prague has five stations and Madrid has four, and Vienna still has only two.
+## Mistakes
 
-**On a cluster.** Change the Executor in `town.py` to `vg.Executor(port=(9000, 9100), name="hot-days-ana", store=args.store)`, with your own name in place of `ana`. Then start `vine_factory -T slurm -M hot-days-ana` with the numbers for your cluster, as in [lesson 11](../lesson-11), with Pillow in the environment of the workers. We ran the program on one machine, and these lines are those of lesson 11. The downloads run on the workers. When these machines cannot reach the web, put the files on the shared disk and give the folder with `--source file:///shared/stations/`. The slash at the end belongs to it.
-
-## Your project
-
-Take a loop of your own work that runs longer than ten minutes. When it goes over the files of a folder, begin with `your_loop.py` in the notebook.
-
-800 files with 3.5 minutes each are 47 hours in a loop, and about 6 hours on eight cores. The numbers are arithmetic, and [lesson 18](../lesson-18) has what comes on top.
-
-| Step | Done when | Lesson |
+| You see | What happened | You do this |
 |---|---|---|
-| 1. Draw the graph, from the end to the start | Every arrow is a result that the next task needs | [2](../lesson-02) |
-| 2. Cut the loop into functions | One function, called by hand, gives what the loop gave | [7](../lesson-07) |
-| 3. Run a small part with `local=True` | The result is that of the loop | [3](../lesson-03) |
-| 4. Break one input on purpose | The error names the right task, and the other results are there | [6](../lesson-06) |
-| 5. Run it on one worker with all your cores, `vine_worker localhost 9123` | It is faster than the loop | [9](../lesson-09) |
-| 6. Run it on the cluster | It ends sooner than with one worker | [11](../lesson-11) |
-| 7. Give the Executor a `store=` and each long task `cache=True`, stop the program, and start it again | The last line has a hit for each finished task | [12](../lesson-12) |
-| 8. Plot the run | You can say what the longest gap is | [13](../lesson-13) |
-| 9. Give the folder to somebody | It runs there with one command | [20](../lesson-20) |
-
-When step 5 is slower than the loop, the tasks are too short, and [lesson 18](../lesson-18) has the reason and the repair.
-
-## The calls of this class, each with its lesson
-
-| Call | What it does | Lesson |
-|---|---|---|
-| `vg.Function(func, ...)`, `ex.run(tasks)`, `task.result()` | A task from a function, the run, and the value | [3](../lesson-03) |
-| `vg.Executor(local=True)` | Runs here, one task after the other | [3](../lesson-03) |
-| `vg.Command("...", name=value)`, `set(outputs=[...])` | A task from a command, and the files that it writes | [5](../lesson-05) |
-| `vg.File(path)`, `task.file(name)`, `.save(path)` | A file of yours, a file of a task, and a copy of it for you | [5](../lesson-05) |
-| `set(name=, retries=, retry_on=, time_limit=)`, `vg.TaskError`, `task.failed()` | What a failure does | [6](../lesson-06) |
-| `vg.Expand(builder, ...)` | Tasks that come from a result | [8](../lesson-08) |
-| `ex.submit()`, `ex.as_completed()`, `task.cancel()`, `task[item]` | Results as they come, and a part of a result | [8](../lesson-08) |
-| `vg.URL(address)` | A file from the web | [8](../lesson-08) |
-| `vg.Executor(port=)`, `vine_worker` | Workers | [9](../lesson-09) |
-| `library_files=`, `library_modules=` | Your own modules on the workers | [9](../lesson-09) |
-| `set(cores=, memory=, gpus=)` | What a task needs | [10](../lesson-10) |
-| `vg.Executor(name=)`, `vine_factory` | A cluster | [11](../lesson-11) |
-| `store=`, `cache=True`, `resume=` | Results that stay | [12](../lesson-12) |
-| `run_info_path=`, `vine_plot_run` | The logs and the plots | [13](../lesson-13) |
-| `vg.Shared(name)`, `shared=` | One large object for many tasks | [15](../lesson-15) |
-| `params=` | Settings of the scheduler and the release | [16](../lesson-16) |
-| `vg.Each(*tasks)` | Results one by one | [18](../lesson-18) |
-| `ex.progress()`, `ex.capacity()`, `task.done()` | What is running now, and on how many cores | [19](../lesson-19) |
-| `adaptors.from_dask(graph)` | A graph from Dask | [4](../lesson-04) |
-
-The [manual](https://github.com/JinZhou5042/cctools/blob/vine-graph/doc/manuals/taskvine/vine-graph.md) has these calls with their arguments, and some that the class left out, for example `task.attr(name)`, `output_dir=`, and `ssl=`.
-
-The data come from [GHCN-Daily](https://www.ncei.noaa.gov/pub/data/ghcn/daily/) of NOAA.
+| `Permission denied: '/data/ana/results'` | A path of the other person is in the program | Make it an argument |
+| `ModuleNotFoundError: No module named 'galaxies'` | The worker doesn't have the file that you import | `library_files={"galaxies.py": "galaxies.py"}` and `library_modules=["galaxies"]` ([What a Worker Lacks](../lesson-08)) |
+| `has cache=True, which needs a store` | A task wants to be kept, and the Executor has no folder for it | `vg.Executor(store="results")`, or `cache=False` as in `count_all` |
+| `0 hits` for the second person | A copy of the files, another environment, or another version of the function | The table above, from top to bottom |
+| `the store could not keep the result of Task(...): Permission denied` | You may read the folder of the store and not write to it | `umask 002` for everybody, and `chmod -R g+w results` once by its owner |

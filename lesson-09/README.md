@@ -1,89 +1,67 @@
-# Lesson 9. The same program on workers
+# Memory, Cores, and GPUs
 
-After this lesson you can take your own program to a worker and give the worker what it lacks.
+After this video you can say how much memory, how many cores, and how many graphics cards a task needs.
 
-Before it, [Graphs That Grow](../lesson-08). Next, [What a Task Needs](../lesson-10). Vine Graph itself is installed in [Your First Graph](../lesson-03).
-
-**Notebook.** [lesson-09.ipynb](lesson-09.ipynb) has the programs, their runs, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
-
-## Start a worker
-
-The notebook starts its workers in the background. For a program of yours open a second terminal, activate the same environment there, and leave the worker running.
-
-```sh
-vine_worker localhost 9123              # all cores of this machine
-vine_worker localhost 9123 --cores 4    # four of them
+```python
+task = vg.Function(count_average, vg.File(path)).set(memory=1900)
 ```
 
-On another machine, type the name of the first machine in place of `localhost`. The environment there needs the same Python, `numpy`, `scipy`, and Vine Graph. Workers call your program on port 9123 and on a second port that Vine Graph picks, so behind a firewall open two ports and write `port=(9123, 9124)`. The worker needs `curl`. Control C stops it, and it stops by itself after 15 minutes without a program.
+**Notebook.** [lesson-09.ipynb](lesson-09.ipynb) has every program of the video with its output. Before it, [What a Worker Lacks](../lesson-08). The installation is in [Run a Python Loop in Parallel](../lesson-01).
 
-Anybody who reaches the port can start a worker for your program. Use a machine that you share with people you trust.
+## Measure one task
 
-## What your function uses
+Copy this into `peak.py`, with your function and your largest file.
 
-| It uses | On the worker | You write |
+```python
+import resource
+
+from sky import count_average
+
+count_average("tiles/00.npy")
+peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+print(peak // 1024, "MB")  # on a Mac, peak // 1024 // 1024
+```
+
+For a command, `/usr/bin/time -v` in front of it prints `Maximum resident set size (kbytes)` at the end. Divide that by 1,024. On a Mac it's `/usr/bin/time -l`, which prints bytes. Add five to ten percent to the number.
+
+## What you can ask for
+
+| You want | You write | What it does |
 |---|---|---|
-| A package, such as scipy | There, after you install it in the environment of the worker | Nothing |
-| A module of yours, `sky.py` | Missing | `library_files={"sky.py": "sky.py"}` and `library_modules=["sky"]` |
-| Several modules in a folder, `tools/` | Missing | `library_files={"tools": "tools"}` and `library_modules=["tools"]` |
-| A file, by its name | Missing | `vg.File(path)` as an argument, see [Many Tasks, Files, and Commands](../lesson-05) |
-| A large object that all tasks read | One copy on each worker. The worker keeps it in memory from the second task on, up to a 32nd of the machine's memory and at most 1 GB, and a larger one is loaded again by each task | `shared={"model": model}` on the Executor, and `vg.Shared("model")` as the argument, so that the worker loads it once |
-| A number or a small list of your program | A copy for each task | Nothing |
-| A random generator of your program, `rng` | A copy for each task, and all of them start at the same place | A seed as an argument, `vg.Function(count_again, tile, k)` |
-| `np.random.normal()` or `random.random()` | Other numbers in each task and in each run | A seed as an argument, when you want the same numbers tomorrow |
-| `print()`, a list that it fills | They stay there | `return` what you want to see |
+| Memory | `.set(memory=1900)` | The task waits until a worker has 1,900 MB that no other task has booked. It's a promise of yours, and nobody measures the task while it runs |
+| Cores | `.set(cores=8)` | The task waits for eight free cores. Your function has to use them, with threads, processes, or numpy |
+| A graphics card | `.set(gpus=1)` | The task waits for a free card and finds its number in `CUDA_VISIBLE_DEVICES`. PyTorch then sees one card, `cuda:0` |
+| The same for many tasks | `big = dict(cores=4, memory=6000)`, then `.set(**big)` | |
+| The numbers in a command | `$CORES`, `$MEMORY`, `$GPUS` | For example `samtools sort -@ $CORES` or `bwa mem -t $CORES` |
+| The numbers in a function | `int(os.environ["CORES"])` | `MEMORY` is there when you asked for it |
 
-**`library_files` or `library_modules`?** The first one sends the file, and with it alone the program runs. The second one lets the worker import the module once, before the first task. Otherwise each task imports it again, with everything that the module imports. For the 16 counts it was 48 and 36 seconds on one core. A package works there too, `library_modules=["scipy.ndimage"]`.
+**When you say nothing.** A task gets one core. A function books no memory. A command books the share of the worker that fits its cores, so with one core of eight it books an eighth of the memory. When some of your tasks have `memory=` and others need much of it too, give it to all of them.
 
-**Notebooks.** A function in a cell travels with its task. For a module beside the notebook you need the two settings as in a program.
+**What a worker offers.** `vg.Executor()` starts a worker with up to eight cores of your computer. A worker that you start yourself offers all cores, all the memory, and all NVIDIA cards of its machine, and `--cores`, `--memory`, and `--gpus` change that.
 
-## Errors
+**numpy and threads.** When a module of `library_modules` imports numpy, numpy gets as many threads as the task has cores. When only your function imports it, numpy takes all cores of the worker. Then add `library_modules=["numpy"]`.
 
-| You see | The worker lacks | You do this |
+**With `local=True`** one task runs at a time, and these settings change nothing.
+
+## Coming from a job script
+
+| | HTCondor | Vine Graph |
 |---|---|---|
-| Nothing at all, and every task has the same random numbers | A generator of its own for each task | Make the generator in the function, from a seed that is an argument |
-| Nothing at all, and `print()` shows nothing or a list stays empty | The way back | `return` it |
-| `No module named 'sky'`, then `The module 'sky' is a local file of this program` | A module of yours | Copy `library_files` and `library_modules` from the message |
-| `No module named 'scipy'` | A package | Install it in the environment where the worker runs, and start the worker again |
-| `No such file or directory` for a file that you have | The file | `vg.File(path)` as an argument |
-| `vine_worker: command not found` | The environment | `conda activate` in that terminal |
-| `library ... failed to start on workers too many times and was removed` | Your Python. The worker found another one first in its `PATH` | Start it from the environment of the program, and look at `which python` there |
-| `this Worker's environment does not match the Manager's: python 3.12 on this Worker but 3.14 on the Manager` | The same version of Python | Install the same version on both machines |
-| `couldn't connect to 127.0.0.1:9123: Connection refused` in the terminal of the worker | Your program, which has not started or has ended | Nothing, the worker calls again |
+| Cores | `request_cpus = 8` | `cores=8` |
+| Memory in MB | `request_memory = 1900` | `memory=1900` |
+| Graphics cards | `request_gpus = 1` | `gpus=1` |
 
-## The same step in other systems
+## Mistakes
 
-We ran the 16 counts with `count_objects` in `sky.py` on a worker that could not see the folder of the program.
-
-| System | The module gets there by | Without that line |
+| You see | What happened | You do this |
 |---|---|---|
-| Dask | `client.upload_file("sky.py")` | `No module named 'sky'`, and a hint that the environments differ |
-| Ray | `ray.init(runtime_env={"working_dir": "."})` | `No module named 'sky'`, and the list of folders where Ray looked |
-| Parsl | A folder that all machines share and that is in the `PYTHONPATH` of its workers, `worker_init="export PYTHONPATH=/path/to/folder"`, or a module that is installed there | `No module named 'sky'` |
-| Snakemake | A folder that all machines share, which is its default | We did not run it without the folder |
-| Vine Graph | `library_files={"sky.py": "sky.py"}` | `No module named 'sky'`, and the line to write |
+| `its function was killed by signal 9 (Killed)` | The machine had no memory left, and Linux ended the task | Measure one task, and write `memory=` |
+| `it used more than it requested (memory 500 MB): its command exited with status 137` | The same for a command | `/usr/bin/time -v` in front of the command, and write that number |
+| `memory is in MB and must be a positive integer` | `memory=1.9` or `memory="1900MB"` | `memory=1900` |
+| `requests 9000 MB of memory; the largest connected Worker has 8000; it waits for a larger Worker` | No worker offers that much. Everything else goes on | Start a larger worker, or ask for less |
+| `requests 1 GPUs; the largest connected Worker has 0` | The worker has no card | Start one on a machine with a card |
+| Nothing, and `cores=8` is as slow as one core | The function uses one core | Take the setting out again |
 
-On a cluster with a shared folder, `export PYTHONPATH=/path/to/folder` in the terminal before `vine_worker` also gives a worker of Vine Graph your modules.
+## The numbers
 
-One generator of the program in eight tasks gave this, with two processes each. A `Pool` and Ray keep a copy in each process, and in Dask and Vine Graph each task gets its own copy.
-
-| System | Different counts of 8 |
-|---|---|
-| `multiprocessing.Pool` | 4 |
-| Dask | 1 |
-| Ray | 4 |
-| Vine Graph | 1 |
-
-With a seed for each task, each one measures for itself in all of them. Two of our eight then happened to count the same, 337.
-
-When one of two processes is killed with `kill -9`, a `Pool` waits, and we stopped it after 90 seconds. A `ProcessPoolExecutor` ends with a `BrokenProcessPool` error, and 6 of the 16 counts were done. With one of two workers of Vine Graph killed in the same way, one count ran again. [Vine Graph as a One Stop Solution](../lesson-04) has the lost worker in Dask, Ray, and Parsl.
-
-- Python, https://docs.python.org/3/library/multiprocessing.html
-- Dask, https://distributed.dask.org/en/latest/api.html
-- Ray, https://docs.ray.io/en/latest/ray-core/handling-dependencies.html
-- Parsl, https://parsl.readthedocs.io/en/stable/userguide/apps/python.html
-- Snakemake, https://snakemake.readthedocs.io/en/stable/executing/cli.html
-
-## Credit
-
-Picture NASA, ESA, and S. Beckwith (STScI) and the HUDF Team, CC BY 4.0. Weather data from the National Centers for Environmental Information of NOAA, Global Historical Climatology Network daily, public domain.
+The Hubble picture was made from 800 exposures, https://svs.gsfc.nasa.gov/30946. The 800 noisy exposures of `count_average` are ours, made with random numbers. Their average leaves 4,953 of the 5,015 galaxies that the same function counts in the picture itself. For the run that was killed, the program and its worker had 8 GB together.

@@ -11,5 +11,5 @@ if ! python3 -c "import numpy, scipy, PIL, matplotlib, pandas, dask.array, jupyt
     exit 1
 fi
 
-# One graph on this machine with a worker, as in lesson 3.
+# One graph with a worker on this computer.
 python3 check.py && echo "Everything is there."

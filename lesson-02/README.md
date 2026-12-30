@@ -1,59 +1,55 @@
-# Lesson 2. Why a graph?
+# One Broken File out of 800
 
-After this lesson you can draw the graph of your own work and say what has to run again after a change.
+After this video you can keep every good result when some files are broken, read the name of each broken one, and repair one without starting over.
 
-Before it, [The Big Picture](../lesson-01). Next, [Your First Graph](../lesson-03), where you write one line by line.
-
-**Notebook.** [lesson-02.ipynb](lesson-02.ipynb) has the programs, their runs, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
-
-The worker may print a line with `curl: (26)`. The results are right all the same.
-
-## The measured runs
-
-Each program ran once on 2026-12-29 with Python 3.14 and one worker with 8 cores on
-the same host. The times go from the start of the first task to the end of the last one.
-
-| | In rounds | As a graph |
-|---|---|---|
-| 9 tiles | 18.8 s | 15.4 s |
-| 25 tiles | 14.4 s | 13.2 s |
-| Sent to the worker, 9 tiles | 67.2 MB | 33.6 MB |
-
-With the store, the times are those of the whole program.
-
-| Change before the run | Tasks that run | Time |
-|---|---|---|
-| First run | 19 | 18.9 s |
-| Nothing | 1 | 3.7 s |
-| `report()` | 1 | 3.9 s |
-| `fit()` | 10 | 11.5 s |
-
-Two things are needed, `store="results"` on the Executor and `.set(cache=True)` on each task whose result you want to keep. The store knows a function by its code and a `vg.File` by its path, so keep the data where it is between runs. `library_modules` in the programs loads `scipy` once for each worker, and the results are the same without it.
-
-## Clean and fit in one function
-
-The page "One Function for Each Tile" is computed. It takes the times of the 18 tasks from the run with the graph and gives a tile to a core until both of its steps are done.
-
-## The same order in DAGMan
-
-These lines are clean and fit of one tile. DAGMan takes all jobs of a node as one, so nine tiles need nine such pairs. With one node of nine jobs every fit waits for all nine cleans.
-
-```
-JOB clean5 clean.sub
-VARS clean5 tile="5"
-JOB fit5 fit.sub
-VARS fit5 tile="5"
-PARENT clean5 CHILD fit5
+```python
+tasks = [vg.Function(count, vg.File(path)).set(cache=True, name=path.name) for path in paths]
+with vg.Executor(store="results") as ex:
+    try:
+        ex.run(tasks)
+    except vg.TaskError:
+        pass
+    for path, task in zip(paths, tasks):
+        try:
+            print(path.name, task.result())
+        except vg.TaskError as error:
+            print(path.name, "is broken,", error.exception)
 ```
 
-## A graph of another shape
+[my_loop.py](../templates/my_loop.py) goes on after an error in the same way, and writes the good results into a table.
 
-300 files, 5 channels, and one limit make 306 tasks, when each channel reads all 300 files. A change in the fit of a channel runs 6 of them, and a change in the first step runs all 306. A file
-of the first step can go when all 5 channels have read it.
+**Notebook.** [lesson-02.ipynb](lesson-02.ipynb) has every program of the video with its output. Before it, [Run a Python Loop in Parallel](../lesson-01), with the installation. Next, [Change One Line, Run One Task](../lesson-03).
 
-## Read more
+## What went wrong, and what you do
 
-- The run with 185,000 tasks, https://doi.org/10.1109/SC41406.2024.00068
-- Order in batch systems, https://slurm.schedmd.com/sbatch.html (`--dependency`, with `aftercorr` for the matching task of an array) and https://htcondor.readthedocs.io/en/latest/automated-workflows/dagman-introduction.html
+| What went wrong | What you do | What runs again |
+|---|---|---|
+| A file is broken or empty | Bring a good one | That one task |
+| The function has a mistake | Correct it | All tasks, because the function is another one now |
+| A server is busy, a disk is slow for a moment | `.set(retries=2)`, two more tries after the first | The task, by itself |
+| Only some errors are worth another try | `.set(retries=2, retry_on=OSError)` | The task, for this kind of error |
+| The computer went down | Start the program again | What was not finished |
 
-Picture NASA, ESA, and S. Beckwith (STScI) and the HUDF Team, https://esahubble.org/images/heic0611b/, CC BY 4.0. The tiles are drawn from it.
+## Reading the error
+
+| Part | Meaning |
+|---|---|
+| `Task(8, 07.npy)` | The number of the task, and its name. Without `name=` it is the name of the function |
+| `File "<dynamic-code>", line 9, in count` | Line 9 of your program, in the function `count` |
+| The last line | What went wrong |
+
+A `vg.TaskError` has more. `error.exception` is the error that your function raised, and `error.reason` says what kind of failure it was, for example `function`, or `signal` when a crash in a C library killed it.
+
+## Mistakes
+
+| You wrote | You see | Write this |
+|---|---|---|
+| `name="sample 3"` or `name=2019` | `ValueError: name must be 1 to 64 letters, digits, or _.+-` | `name=path.name.replace(" ", "_")` or `name=str(year)` |
+| `if not task.failed` | No error, and the list is empty | `if not task.failed()`, with the parentheses |
+| All files copied again to repair one | All tasks run, because each file has a new time | Copy the one good file, or use `cp -p` |
+
+## Questions
+
+- **Can a broken file stop the others?** No. Each task stands for itself. A task that reads the result of the broken one fails with it.
+- **Can I stop at the first error?** Yes, leave out the `try` around `ex.run(tasks)`. The other tasks still run to the end, and their results are in the store.
+- **Can I see results while others still run?** Yes, `for task in ex.as_completed(ex.submit(tasks))` gives you each task when it is done, the failed ones too.

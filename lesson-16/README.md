@@ -1,75 +1,70 @@
-# Lesson 16. When a result can go
+# Coming from Parsl or Ray
 
-After this lesson you can read how much disk a run needs at most, and bring it down.
+After this video you can find the call of Vine Graph for each call of Parsl or Ray that you use.
 
-Before it, [Where the Data Is](../lesson-15). Next, [When a Worker Disappears](../lesson-17). Vine Graph itself is installed in [Your First Graph](../lesson-03).
+```python
+count_tasks = [vg.Function(count_objects, tile) for tile in tiles]
+total_task = vg.Function(sum, count_tasks)
+with vg.Executor() as ex:
+    print(ex.run(total_task).result())
+```
 
-**Notebook.** [lesson-16.ipynb](lesson-16.ipynb) has the programs, their runs, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
+**Notebook.** [lesson-16.ipynb](lesson-16.ipynb) has the same graph in the three systems. Before it, [Why a Graph?](../lesson-12). The installation is in [Run a Python Loop in Parallel](../lesson-01).
 
-## A disk is full
+## When a task starts
 
-`Disk quota exceeded` and `No space left on device` mean the same here. Find out which disk it is.
+`vg.Function(f, x)` is a plan. `ex.run(task)` runs what the task needs and waits for it. `ex.submit(tasks)` starts them and goes on at once, as a call in Parsl or Ray does.
 
-| Where | How to look | What helps |
+## From Parsl
+
+| In Parsl | In Vine Graph | Good to know |
 |---|---|---|
-| The folder of your program | `du -sh vine-run-info` while the program runs | `params={"vault-disk-limit": 20}` allows 20 GB of copies, and without the line it is 1,536 GB. When the limit is reached the run goes on, a message says so, and results wait on the workers for longer. The logs of old runs stay in `vine-run-info` until you delete them |
-| The disk of a worker | `python3 disk.py` after a run, for all workers together | The next table. `vine_worker -s FOLDER` chooses another disk. Give it an empty folder of its own, because the worker deletes it at the end. `--disk 6000` tells the worker that it may use 6000 MB |
+| `@python_app` and a call | `vg.Function(f, x)` | The function stays a plain one |
+| `@bash_app` | `vg.Command("tool {x} > y.txt", x=...)` | |
+| `@join_app` | `vg.Expand(builder, task)` | See [Tasks That Make Tasks](../lesson-18) |
+| `future.result()` | `ex.run(task).result()` | Read results before the `with` block ends |
+| `File("a.csv")` in `inputs` | `vg.File("a.csv")` as an argument | The file travels to the worker |
+| `outputs=[File("b.csv")]` | `task.file("b.csv")` | |
+| `@python_app(cache=True)` and checkpoints | `.set(cache=True)` and `store="results"` | The store also sees a change in a function that yours calls |
+| `Config(executors=[HighThroughputExecutor(...)])` | `vg.Executor()` | At most 8 cores of this computer |
+| A provider, `CondorProvider(...)` | `vine_factory -T condor` | See [Many Machines](../lesson-07) |
+| `Config(retries=3)` | `.set(retries=3)` | A lost worker doesn't count, until you set it |
+| `parsl_resource_specification` | `.set(cores=4, memory=8000)` | |
 
-| What `disk.py` shows | What to do |
-|---|---|
-| The disks fill up at the start of the run and get empty at its end | `params={"task-priority-mode": "depth-first"}`, so that a result is read soon after it was made |
-| The disks fill up to the end | One task reads all results. Put a small task in front of it that makes each result smaller, as in `small_first.py`. For a sum, a count, or a largest value, let one task for each result do its part, and a last one put the parts together |
-| The most is as large as your inputs | Give a file with `vg.File` in place of many values, as in lesson 15 |
+## From Ray
 
-`task-priority-mode` can be `largest-input-first`, which is what you get without the line, `depth-first`, or `fifo`, which takes the tasks in the order in which they became ready. No order is the best one for every graph. `mosaic.py` had 65 MB with depth first and 56 MB without the line. So run yours with two of them and ask `disk.py`.
-
-## How much disk does one worker need?
-
-| One worker | Our run | Yours |
+| In Ray | In Vine Graph | Good to know |
 |---|---|---|
-| Its inputs, once each | 1 MB | |
-| One result between two steps | 0.5 MB | |
-| Two results for each of its cores, with `depth-first` | 2 MB | |
-| Together | 3 MB | |
-| When one task reads many results, those too | 32 MB for `mosaic.py` | |
+| `@ray.remote`, `f.remote(x)` | `vg.Function(f, x)` | |
+| `f.remote(*refs)` | `vg.Function(f, *tasks)` | Without the star, the list is one argument, and the function gets a list |
+| `ray.get(refs)` | `[task.result() for task in ex.run(tasks)]` | |
+| `ray.wait(refs)` | `ex.as_completed(tasks)` | Submit them first |
+| `ray.put(table)` | `vg.Function(f, x, table)` with the same `table` for all | It goes to each worker once. For a model that takes long to load there is `shared={"model": model}` and `vg.Shared("model")`, and tasks that read it aren't kept in the store |
+| `f.options(num_cpus=4, num_gpus=1, memory=...)` | `.set(cores=4, gpus=1, memory=8000)` | Ray counts memory in bytes, Vine Graph in megabytes |
+| `max_retries=5` | Nothing to write | A lost worker never ends a task |
+| `retry_exceptions=[OSError]` | `.set(retries=3, retry_on=OSError)` | |
+| A task that starts tasks | `vg.Expand(builder, task)` | |
+| `num_returns=2` | `task[0]`, `task[1]` | An item of a result is an argument too |
+| `ray.init()` | `vg.Executor()` | |
+| `ray.cancel(ref)` | `task.cancel()` | |
+| Actors | Only in Ray | |
+| Ray Train, Tune, Serve | Only in Ray | A task can be one training run |
 
-Give the worker about twice as much with `--disk`, and ask your cluster for it when it wants a number.
+## Five lost workers
 
-## What `disk.py` reads
+One task of ten seconds loses its worker five times, each time after it has started.
 
-It reads the column `inuse_cache` of the log `performance` and works for each run with a worker. A new run differs by a few MB from the one before, because the order in which tasks end changes a little.
+| | Starts of the task | What the program says | The setting for more |
+|---|---|---|---|
+| Vine Graph | 6 | The result | None needed |
+| Ray | 4 | `NodeDiedError` | `max_retries`, 3 |
+| Parsl | 1 | `BadStateException` | `retries`, 0 |
 
-## What stays, and until when
+Each system ran once on 2026-12-29 on one host, with Ray 2.61.0 and Parsl 2026.12.14 and their own numbers of new starts. Parsl had `heartbeat_period=2` and `heartbeat_threshold=8`, so that it sees the loss early.
 
-| What | It stays until |
-|---|---|
-| A result that other tasks read | The results of all its readers are safe, which means that a copy is on your machine. A reader that failed, or whose own result was deleted, counts too |
-| A result that you asked for, or that no task reads | Your program lets go of the task, with `del` or at the end of a function |
-| An input, a `vg.File` or a value | The end of the run |
-| An output directory of a command | The same rule. A directory gets no copy, so the results that it was made from stay as long as it does |
-| A result in a store (lesson 12), or a file that you saved | You delete it |
-
-## When something goes wrong
-
-- **A result after the run takes seconds.** It had been deleted, and `.result()` runs its task again. When you know before the run that you want it, use `ex.submit(report_task)` and then `clean_tasks[5].result()`, as in lesson 15.
-- **`disk.py` finds no file.** It looks for `vine-run-info` in the folder in which you start it. A run with `local=True` has no log.
+A task that eats up the memory of its machines goes on forever this way. `.set(retries=2)` ends it.
 
 ## Sources
 
-The same steps in other systems are in [other-systems/lesson-16](../other-systems/lesson-16). They ran on one computer with two workers of two cores, or with four cores in Snakemake. The numbers are the most that the clean tiles took, in million bytes.
-
-| System | At most | With this line | At most |
-|---|---|---|---|
-| Dask, futures | 33.8 | `del cleaned` | 3.3 |
-| Dask, `delayed` | 3.8 | | |
-| Ray | 33.6 | `del cleaned` | 2.6 |
-| Parsl | 38.7 | `del cleaned` | 39.2 |
-| Snakemake | 33.6 | `temp()` around the clean tile, and `priority: 1` for the fit | 2.1 |
-| Vine Graph | 33.6 | `params={"task-priority-mode": "depth-first"}` | 4.2 |
-
-With `temp()` alone Snakemake had 14.7 million bytes.
-
-- [Dask](https://distributed.dask.org/en/latest/memory.html) 2026.11.0. A result stays while the program has a [future](https://docs.dask.org/en/latest/futures.html) for it. With `dask.delayed` the program has no futures for the steps between, so they go by themselves, and `.compute()` on one of them after the run runs its tasks again. A tile goes when its fit is done. In Vine Graph it goes when the widths of the fit are also on your machine, and lesson 17 shows what happens in both when a worker is lost.
-- [Ray](https://docs.ray.io/en/latest/ray-core/scheduling/memory-management.html) 2.61.0. An object stays while a reference to it exists, and [goes to disk](https://docs.ray.io/en/latest/ray-core/objects/object-spilling.html) when the memory for objects is full.
-- [Parsl](https://parsl.readthedocs.io/en/stable/userguide/apps/python.html) 2026.12.14. The result of a Python app comes back into the memory of the program. The number is what the program grew by.
-- [Snakemake](https://snakemake.readthedocs.io/en/stable/snakefiles/rules.html) 9.27.2. A file with `temp()` is deleted when all rules that use it have run, and made again when you ask for it. A job with a higher `priority` goes first, so each tile is fitted right after it was cleaned.
+- Parsl, [overview](https://parsl.readthedocs.io/en/stable/userguide/overview.html), [errors](https://parsl.readthedocs.io/en/stable/userguide/workflows/exceptions.html), [checkpoints](https://parsl.readthedocs.io/en/stable/userguide/workflows/checkpoints.html)
+- Ray, [tasks](https://docs.ray.io/en/latest/ray-core/tasks.html), [lost tasks](https://docs.ray.io/en/latest/ray-core/fault_tolerance/tasks.html), [actors](https://docs.ray.io/en/latest/ray-core/actors.html)

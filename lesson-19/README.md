@@ -1,82 +1,81 @@
-# Lesson 19. Debug a graph
+# Why Is It Slow?
 
-After this lesson you can go from what a broken program shows to the first place to look.
+After this video you can draw a run, read the picture, and choose how much work goes into one task.
 
-Before it, [Where the Time Goes](../lesson-18). Next, [Share Your Graph](../lesson-20). Vine Graph itself is installed in [Your First Graph](../lesson-03).
-
-**Notebook.** [lesson-19.ipynb](lesson-19.ipynb) has the programs with their faults, and the exercise. The [first page](../README.md#the-notebooks) says how to open it.
-
-## Where to look first
-
-| You say | Look here first | Then |
-|---|---|---|
-| It crashed | The last line of the message, and the line of your file above it | The inputs of the task that failed, `task.result()` of the tasks before it |
-| It's stuck | `ex.progress()` and `ex.capacity()` | The names of the tasks that are not done |
-| The number looks wrong | The results of the tasks before it, inside of the `with` block | One of these tasks, by hand |
-| It's slow | [Plot a Run](../lesson-13) | [The Life of a Task](../lesson-14) and [Where the Time Goes](../lesson-18) |
-
-To stop inside of a function, write `breakpoint()` into it and run the program with `local=True`. Then `p len(total)` prints a variable, `n` goes to the next line, and `c` goes on to the end. All commands are in the [documentation of pdb](https://docs.python.org/3/library/pdb.html).
-
-## Is it stuck, and why?
-
-| `ex.capacity()` | Notice | Tasks done | The reason | What you do |
-|---|---|---|---|---|
-| `workers=0` | none | none | No worker is connected | Start one. Compare its host and port with the program ([lesson 9](../lesson-09)), and on a cluster look at the queue ([lesson 11](../lesson-11)) |
-| `workers=1` or more | `requests 16 cores; the largest connected Worker has 4` | all that fit | A task asks for more than any worker has | Ask for less, or start a larger worker ([lesson 10](../lesson-10)) |
-| `workers=1` or more | none | some or none | Often a function that runs on | Call it by hand with its input, and press Control C after a few seconds. When it works by hand, look at what the worker adds, which is a folder of its own and other packages |
-
-These lines ask for all of it every five seconds. Copy them into a program of yours in the place of `ex.run()`. The last line prints the answer, or raises the error of a task that failed.
-
-```python
-import time
-
-with vg.Executor(port=9123) as ex:
-    ex.submit(last_task)
-    while not last_task.done():
-        time.sleep(5)
-        print(ex.progress())
-        print(ex.capacity())
-        print([task for task in my_tasks if not task.done()])
-    print(last_task.result())
+```sh
+LOG=vine-run-info/most-recent/vine-logs/transactions
+vine_plot_txn_log $LOG run.png --legend none
 ```
 
-`waiting` in the output counts all tasks that are not done, also those that run. `.set(name=...)` gives the tasks the names that you see there. `.set(time_limit=60)` stops a command after a minute ([lesson 6](../lesson-06)). A Python function runs until it returns, so give each loop in it an end, and each download a timeout.
+**Notebook.** [lesson-19.ipynb](lesson-19.ipynb) has the programs with their pictures, and an exercise. Before it, [Tasks That Make Tasks](../lesson-18). The installation is in [Run a Python Loop in Parallel](../lesson-01).
 
-## Faults with a message
+## What you see, and what to change
 
-| The last line | The reason | Look at |
+Each worker is a gray band. It has a blue row for each task that ran at the same time as others, and a gray and an orange row for files under them.
+
+| In the picture | What happened | You do this |
 |---|---|---|
-| `FileNotFoundError: No such file or directory` | The function gets a path, and the task runs in a folder of its own | `vg.File(path)` around the path ([lesson 5](../lesson-05)) |
-| `ModuleNotFoundError: No module named ...` | The package is missing where the worker runs | [Lesson 10](../lesson-10) and [lesson 11](../lesson-11) |
-| `ValueError: max() iterable argument is empty`, and others from your own line | Often the input of the task | `task.result()` of the tasks before it |
-| `failed` with `signal`, `resources`, or `timeout` | The task was stopped from outside | [Lesson 6](../lesson-06) |
+| One blue row | One task exists at a time | Move `ex.run()` or `.result()` out of the loop. Make all tasks, then one `ex.run(tasks)` |
+| A hole in the middle | The program waits for a whole batch before it makes the next tasks | One list for all of them, or give the tasks to the next tasks as arguments ([Why a Graph?](../lesson-12)) |
+| Fewer rows than cores, all the way | Each task holds more cores than it uses, or more memory | A smaller `cores=` or `memory=` ([Memory, Cores, and GPUs](../lesson-09)) |
+| Full rows, thousands of thin boxes | The tasks are so short that their price is larger than their work | Several items in each task, and `library_modules=` |
+| Full rows, long boxes | Vine Graph does all it can | A faster function, or more cores ([Many Machines](../lesson-07)) |
+| One long box at the end | One task takes much longer than the others | Cut its input into smaller pieces |
+| Gray at the left of a band | The worker connected and loaded its modules, or it came later | Nothing, it happens once for each worker |
 
-## Faults without a message
+## How many items go into one task?
 
-| What you see | The fault | The repair |
+| Rule | How to get it | 2,520 galaxies on 8 cores |
 |---|---|---|
-| All tasks have the same result | `vg.Function(lambda: work(path))` in a loop. The function looks `path` up when the task is submitted, and by then the loop is over. The tasks have the name `<lambda>` | `vg.Function(work, vg.File(path))` |
-| A result is empty | A condition that no input passes, such as `total[y] > 366` | Stop in the function with `breakpoint()` |
-| A list stays empty that the function should fill | The worker fills its own copy | Return the list ([lesson 7](../lesson-07)) |
-| All tasks have the same random numbers | The state of the random numbers came with the function | A seed for each task ([lesson 9](../lesson-09)) |
+| A task takes a second or longer | 1 second / time of one item | 1 / 0.013 = 77 or more |
+| At least three tasks for each core | Number of items / (3 × cores) | 2,520 / 24 = 105 or fewer |
 
-## From small to large
+You needn't be exact. When one item already takes a second, one item in each task is fine. When the first number is larger than the second one, there is little work for so many cores, so use fewer cores.
 
-| Run | What it can show for the first time |
+```python
+SIZE = 100
+tasks = [vg.Function(widths, vg.File(path), places[k:k + SIZE])
+         for k in range(0, len(places), SIZE)]
+```
+
+A task has a price, because the worker starts a process of its own for it, which reads its input and writes its result into a file. That is also why a crashed task takes no other task with it.
+
+## Load the modules once
+
+```python
+with vg.Executor(library_modules=["numpy", "scipy.optimize"]) as ex:
+```
+
+The worker loads these modules one time, and each task starts with them. Write every module that your function uses and that takes long to import.
+
+## More pictures
+
+| You want | You type |
 |---|---|
-| The function by hand, one file | A wrong line |
-| `local=True`, three files | A wrong input from the task before, a file without `vg.File` |
-| One worker on the machine where it will run, three files | A package or a folder that is missing there |
-| All workers, all files | Tasks without room, long tasks, lost machines |
+| All pictures of a run in one web page | `vine_plot_run --log vine-run-info/most-recent` |
+| An older run | `ls vine-run-info`, and its name in place of `most-recent` |
+| The tasks one below the other | `vine_plot_txn_log --mode tasks $LOG tasks.png --legend none` |
+| The number of tasks and the bytes that moved | `vine_plot_txn_log --mode stats $LOG` |
+| Tables for a program of your own | `vine_plot_txn_log --mode csv $LOG run` |
 
-Take three files for `hot_days.py`, `for path in paths[:3]`. With two of them it stops like `empty.py`, because `hottest` wants three stations in a year.
+On a login machine, copy the picture to your own computer and open it there.
 
-## Asking for help
+## When something goes wrong
 
-Send three things. A small program that shows the problem, with three input files. What it printed, from the first line to the last. And the folder `vine-run-info/most-recent`, which is the log of the last run with a worker. It is a link, so pack it with `tar czhf log.tgz vine-run-info/most-recent`. The log has the names of your machines and folders in it, so think about who can read it.
+| You see | What happened |
+|---|---|
+| The picture of an older run | The last program ran with `local=True`. It has no worker and writes no log |
+| `No such file or directory` | No program with a worker ran in this folder. `vine-run-info` is in the folder where the program was started |
+| `No module named 'pandas'` | `conda install -c conda-forge pandas matplotlib` in your environment |
 
-## The same in other systems
+## The numbers
 
-- [Dask](https://docs.dask.org/en/latest/how-to/debug.html) has `x.compute(scheduler="single-threaded")`, which runs everything in one thread, so that `pdb` works. `client.recreate_error_locally(future)` fetches a failed task with its inputs and runs it on your machine.
-- [Ray](https://docs.ray.io/en/latest/ray-observability/ray-distributed-debugger.html) stops at `breakpoint()` in a task on the cluster, with an extension for VS Code or Cursor. [`ray stack`](https://docs.ray.io/en/latest/ray-observability/user-guides/debug-apps/debug-hangs.html) prints where each process of one machine is. It also warns when a task asks for more than any machine has.
-- [Snakemake](https://snakemake.readthedocs.io/en/stable/executing/cli.html) has `--debug` for a debugger in a rule and `--notemp` to keep the files between two rules.
+One run each on 2026-12-29 on eight cores, with 16 tiles or 2,520 galaxies.
+
+| Program | Seconds | | Program | Seconds |
+|---|---|---|---|---|
+| `good.py` | 7.0 | | `loop.py`, one core | 33 |
+| `batches.py` | 8.8 | | `groups.py 1` | 26 |
+| `two_rows.py` | 21 | | `groups.py 10` | 7.7 |
+| `one_row.py` | 41 | | `groups.py 100` | 7.7 |
+| | | | `no_modules.py 10` | 31 |
