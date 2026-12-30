@@ -72,7 +72,7 @@ Run it with three files first. Then take `[:3]` out and run it again. The result
 
 - **The bar shows another number than the voice.** While `run()` waits, a bar counts the tasks that are not done when the waiting begins. A result from the store may already be there by then. The line with `hits` and `stored` has the right numbers.
 - **Can I use a Mac or Windows?** The commands are for Linux. On Windows, install WSL, which gives you a Linux terminal, and type the same commands there. On a Mac, use a virtual machine with Linux, or log in to a Linux machine. We tested them on Linux only.
-- **When does a task run again?** When the function, one of its arguments, or the file has changed. A file counts as changed when its path, its size, or its time of change is new. The video [Change One Line, Run One Task](../lesson-03) is about this.
+- **When does a task run again?** When the function, one of its arguments, or the file has changed. A file counts as changed when its path, its size, or its time of change is new. The video [Change One Line, Run One Task](../lesson-05) is about this.
 - **How do I throw the results away?** Delete the folder `results`.
 - **My files are very large.** `vg.File` copies each one into the folder of the worker. With `vg.Function(count, str(path.resolve()))` the function reads the file where it is. Then the store sees only the text of the path, and it misses a file that has changed.
 - **Where is the text that my function prints?** It stays with the worker. Return what you want to see.

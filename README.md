@@ -60,9 +60,20 @@ Going Deeper has one video for each question that comes up later, in any order.
 | Going Deeper | Afterwards you can | |
 |---|---|---|
 | Change One Line, Run One Task | Say before a run which tasks a change brings back, and go on after a stop | [Notebook](lesson-05/lesson-05.ipynb), [page](lesson-05) |
+| Run a Command on Every File | Run a tool from the shell on every file, and give what it writes to a Python function | [Notebook](lesson-06/lesson-06.ipynb), [page](lesson-06) |
 | What a Task Needs | Say how much memory, how many cores, and which card a task needs | [Notebook](lesson-07/lesson-07.ipynb), [page](lesson-07) |
+| When a Worker Disappears | Say what runs again when a machine is gone, and make it less | [Notebook](lesson-08/lesson-08.ipynb), [page](lesson-08) |
+| Why Is It Slow? | Read the picture of a run, and choose the right size of a task | [Notebook](lesson-09/lesson-09.ipynb), [page](lesson-09) |
+| Coming from Another System | Move a program from Dask, Snakemake, a job array, Parsl, or Ray | [Notebook](lesson-10/lesson-10.ipynb), [page](lesson-10) |
 
-Commands and scripts, lost machines, slow programs, and the way from another system follow.
+Four more lessons have no video. They are a notebook and a page each.
+
+| To read and run | Afterwards you can | |
+|---|---|---|
+| Why a Graph? | Draw the graph of your own work, and say what it is good for | [Notebook](lesson-11/lesson-11.ipynb), [page](lesson-11) |
+| From a Script to Functions | Cut a long script into functions that become tasks | [Notebook](lesson-12/lesson-12.ipynb), [page](lesson-12) |
+| Tasks That Make Tasks | Make one task for each item that another task finds | [Notebook](lesson-13/lesson-13.ipynb), [page](lesson-13) |
+| Share It with Your Group | Give somebody a folder that runs with one command and starts from your results | [Notebook](lesson-14/lesson-14.ipynb), [page](lesson-14) |
 
 ## The notebooks
 
@@ -88,6 +99,8 @@ Jupyter printed.
 | `a Function takes a function and its arguments` | [Run a Python Loop in Parallel](lesson-01#mistakes) |
 | No worker connects, or `environment does not match the Manager's` | [Your Program on More Machines](lesson-02) |
 | `task Task(4, ...) failed` or `did not run because task ... failed` | [When Something Goes Wrong](lesson-03) |
+| A worker is gone, and tasks run again | [When a Worker Disappears](lesson-08) |
+| All cores are taken and it is still slow | [Why Is It Slow?](lesson-09) |
 | The bar stops before the end, or a result is wrong and there is no message | [When Something Goes Wrong](lesson-03) |
 | `No module named` on a worker, or every task has the same random numbers | [When Something Goes Wrong](lesson-03) |
 

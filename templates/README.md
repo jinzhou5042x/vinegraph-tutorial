@@ -5,6 +5,7 @@ Copy the one that has the shape of your work, and put in your own function and y
 | Your work | Take |
 |---|---|
 | One function, many files | [my_loop.py](my_loop.py) |
+| One function, many files, more machines | the folder [more-machines](more-machines), with a port and your function in a file of its own |
 | One command, many files | [my_commands.py](my_commands.py) |
 | One function, many settings | [my_sweep.py](my_sweep.py) |
 | Several steps for each file | [Steps in a row](#steps-in-a-row) |
@@ -12,7 +13,7 @@ Copy the one that has the shape of your work, and put in your own function and y
 | One large file | [A file in parts](#a-file-in-parts) |
 | Rounds, where each one needs the round before | [Rounds](#rounds) |
 
-All of them start one worker on your computer. For more machines, give the Executor a port and start workers, as in [Your Program on More Machines](../lesson-02).
+All others start one worker on your computer, with at most 8 cores. More machines are in [Your Program on More Machines](../lesson-02).
 
 ## Steps in a row
 
